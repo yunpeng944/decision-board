@@ -1,0 +1,8 @@
+{
+  "R-01": "AGENTS.md 第 58-64 行的 5 步流程整段删除，替换为「先识别触发条件后跳转 governance.md」一句话指引。",
+  "M-01": "AGENTS.md 文档开头新增「硬约束 vs 守则」小节，把可强制项标记为 hook 候选；governance.md 同步加交叉引用。",
+  "E-01": {
+    "status": "partial",
+    "summary": "AGENTS.md 与 docs/development.md 的 TDD 重复段已删除；agent-friendly-design.md 的第三处复述本次未处理（外链 Wikipedia / Martin Fowler 未补），下次审计带上。"
+  }
+}

@@ -1,0 +1,30 @@
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -1,4 +1,18 @@
+ # AGENTS.md
+
++## 硬约束 vs 守则
++
++本文件遵循 Anthropic 官方观察：CLAUDE.md / AGENTS.md 这类自然语言指引对 agent
++大约 80% 有效——剩下 20% 必须靠 hook 强制。
++
++**硬约束**（已迁移到 `.claude/settings.json` 的 hooks，100% 强制）：
++- 禁止 `--no-verify` / `--no-gpg-sign`
++- 提交前必须跑 `pnpm test`
++- main 分支禁止直接 push
++
++**守则**（本文档其余内容，对 agent 是建议）：
++- 设计偏好、命名习惯、文档风格等
++
++具体规则项见下文。
++
+ ## 项目目标
+--- a/docs/agents-governance.md
++++ b/docs/agents-governance.md
+@@ -1,4 +1,7 @@
+ # AGENTS 治理细则
+
++> 本文件与 [AGENTS.md](../AGENTS.md#硬约束-vs-守则) 对应：
++> AGENTS.md 列触发条件，本文给完整 checklist。
++
+ ## 契约变更 checklist

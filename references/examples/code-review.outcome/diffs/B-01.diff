@@ -1,0 +1,35 @@
+--- a/src/gateway/persistence/session-index.ts
++++ b/src/gateway/persistence/session-index.ts
+@@ -39,11 +39,14 @@ export class SessionIndex {
+   }
+
+   queryUserSessions(userId: string): SessionRecord[] {
+-    // ⚠️ SQL 拼接 —— 注入风险 (OWASP A03:2021)
+-    const sql = `SELECT * FROM sessions WHERE user_id = '${userId}' ORDER BY created_at DESC`;
+-    return this.db.prepare(sql).all() as SessionRecord[];
++    return this.queryUserSessionsStmt.all(userId) as SessionRecord[];
+   }
+
++  private queryUserSessionsStmt = this.db.prepare(
++    `SELECT * FROM sessions WHERE user_id = ? ORDER BY created_at DESC`
++  );
++
+   appendMessage(sessionId: string, body: string) {
+     this.db.prepare(`INSERT INTO messages (session_id, body) VALUES (?, ?)`).run(sessionId, body);
+   }
+--- /dev/null
++++ b/test/session-index.injection.test.ts
+@@ -0,0 +1,14 @@
++import { test, expect } from 'vitest';
++import { SessionIndex } from '../src/gateway/persistence/session-index';
++
++test('queryUserSessions 拒绝 SQL 注入串', () => {
++  const idx = new SessionIndex(':memory:');
++  idx.bootstrap();
++  idx.appendSession({ userId: 'alice', id: 's1' });
++  idx.appendSession({ userId: 'bob', id: 's2' });
++
++  // 经典注入字符串
++  const malicious = "alice' OR '1'='1";
++  expect(idx.queryUserSessions(malicious)).toHaveLength(0);
++});

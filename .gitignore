@@ -19,6 +19,7 @@ Thumbs.db
 # Test / generated artifacts
 /tmp-test/
 coverage/
+preview/
 
 # Local environment
 .env

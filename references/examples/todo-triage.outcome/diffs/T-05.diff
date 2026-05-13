@@ -1,0 +1,44 @@
+--- a/src/legacy/old-tooltip.js
++++ b/src/legacy/old-tooltip.js
+@@ -1,18 +1,16 @@
+-import $ from 'jquery';
+-
+ export function attachTooltip(selector, text) {
+-  const $target = $(selector);
+-  if (!$target.length) return;
+-
+-  $target.hover(
+-    function () {
+-      $('<div class="tooltip"/>').text(text).appendTo('body').css({
+-        top: $(this).offset().top - 30,
+-        left: $(this).offset().left
+-      });
+-    },
+-    function () {
+-      $('.tooltip').remove();
+-    }
+-  );
++  const target = document.querySelector(selector);
++  if (!target) return;
++
++  target.addEventListener('mouseenter', () => {
++    const rect = target.getBoundingClientRect();
++    const tip = document.createElement('div');
++    tip.className = 'tooltip';
++    tip.textContent = text;
++    tip.style.top = `${rect.top + window.scrollY - 30}px`;
++    tip.style.left = `${rect.left + window.scrollX}px`;
++    document.body.appendChild(tip);
++  });
++  target.addEventListener('mouseleave', () => {
++    document.querySelectorAll('.tooltip').forEach((n) => n.remove());
++  });
+ }
+--- a/package.json
++++ b/package.json
+@@ -22,7 +22,6 @@
+   "dependencies": {
+     "react": "^19.0.0",
+     "react-dom": "^19.0.0",
+-    "jquery": "^3.7.1"
+   },

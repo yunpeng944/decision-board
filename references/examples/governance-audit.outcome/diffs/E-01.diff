@@ -1,0 +1,28 @@
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -18,9 +18,7 @@
+ ## 测试
+
+-Test-Driven Development：先写一个红测试，让它失败；再写最小实现让它绿；
+-重构在测试保护下进行。这是 Kent Beck 提出的循环。详细见
+-docs/development.md。
++TDD 流程详见 [docs/development.md](docs/development.md#tdd-红绿重构)。
+--- a/docs/development.md
++++ b/docs/development.md
+@@ -5,16 +5,9 @@
+-## TDD 红绿重构
+
+-Kent Beck 的经典三步：
+-1. 红：先写一个会失败的测试
+-2. 绿：写最小的代码让测试通过
+-3. 重构：在测试保护下整理代码
+-
+-（agent-friendly-design.md 第 67-70 行有相同三步骤，未做差异化扩展）
++## TDD 红绿重构
+
++Kent Beck 的经典三步循环。本仓库的延伸约定：
++- 红测试必须覆盖错误信息文本（不只是错误码）
++- 绿态阶段允许临时硬编码，重构阶段消除
++- 每个 commit 至少跨越一个红→绿循环（避免 N 个红测试堆积）
+
+# ↑ agent-friendly-design.md 第 67-70 行的复述本次未处理

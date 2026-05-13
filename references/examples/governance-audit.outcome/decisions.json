@@ -1,0 +1,9 @@
+{
+  "schema": "decision-board-decisions-v1",
+  "decisions": {
+    "R-01": { "status": "accept", "notes": "" },
+    "U-01": { "status": "reject", "notes": "保留作为愿景陈述；上层文档需要这类愿景做引子。governance.md 第 48 行规则只约束硬性检查项" },
+    "M-01": { "status": "accept", "notes": "" },
+    "E-01": { "status": "accept", "notes": "" }
+  }
+}

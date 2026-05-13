@@ -15,7 +15,8 @@
   "scripts": {
     "test": "node --test 'scripts/**/*.test.mjs' 'templates/*.test.mjs'",
     "test:e2e": "tests/e2e.sh",
-    "demo": "node scripts/render.mjs --items references/examples/todo-triage.items.json"
+    "demo": "node scripts/render.mjs --items references/examples/todo-triage.items.json",
+    "preview": "node scripts/build-preview.mjs"
   },
   "engines": {
     "node": ">=18.0.0"

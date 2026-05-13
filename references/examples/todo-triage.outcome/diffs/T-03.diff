@@ -1,0 +1,45 @@
+--- a/src/pages/Dashboard.tsx
++++ b/src/pages/Dashboard.tsx
+@@ -1,8 +1,13 @@
+ import { useState, useEffect } from 'react';
++import { ThemeToggle } from '@/components/ThemeToggle';
+ import { Chart } from '@/components/Chart';
+ import { Stats } from '@/components/Stats';
+
+ export function Dashboard() {
+   const [data, setData] = useState(null);
++  // TODO(SSR-flash): next/themes 在首屏 hydrate 前会闪一帧 light theme，
++  // 与 prefers-color-scheme: dark 的用户体验不一致。
++  // 当前已知问题，独立 ticket 跟进，本 PR 不解。
+
+   useEffect(() => {
+     fetch('/api/dashboard').then((r) => r.json()).then(setData);
+@@ -10,6 +15,7 @@
+   return (
+     <div className="dashboard">
++      <ThemeToggle />
+       <Stats data={data} />
+       <Chart data={data} />
+     </div>
+   );
+ }
+--- /dev/null
++++ b/src/components/ThemeToggle.tsx
+@@ -0,0 +1,18 @@
++import { useEffect, useState } from 'react';
++
++export function ThemeToggle() {
++  const [theme, setTheme] = useState<'light' | 'dark'>('light');
++
++  useEffect(() => {
++    const mql = window.matchMedia('(prefers-color-scheme: dark)');
++    setTheme(mql.matches ? 'dark' : 'light');
++    document.documentElement.dataset.theme = mql.matches ? 'dark' : 'light';
++  }, []);
++
++  return (
++    <button onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}>
++      {theme === 'dark' ? '☀️' : '🌙'}
++    </button>
++  );
++}

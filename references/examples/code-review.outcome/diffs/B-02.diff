@@ -1,0 +1,26 @@
+--- a/src/gateway/persistence/migrations/004_session_index.sql
++++ b/src/gateway/persistence/migrations/004_session_index.sql
+@@ -1,5 +1,7 @@
+ CREATE TABLE IF NOT EXISTS sessions (
+   id TEXT PRIMARY KEY,
+   user_id TEXT NOT NULL,
+   created_at INTEGER NOT NULL
+ );
++
++CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_session_id ON sessions(id);
+--- a/src/gateway/persistence/session-index.ts
++++ b/src/gateway/persistence/session-index.ts
+@@ -120,9 +120,11 @@ export class SessionIndex {
+   loadSessionMessages(sessionIds: string[]): Map<string, Message[]> {
+     const result = new Map<string, Message[]>();
++    // TODO(#2418): 改成单次 SELECT + GROUP BY，去 N+1
++    // 当前 PR 先加索引，让循环里的单次查询走 index 走 O(log n)
+     for (const id of sessionIds) {
+       const rows = this.db.prepare(
+-        `SELECT * FROM messages WHERE session_id = '${id}' ORDER BY ts`
++        `SELECT * FROM messages WHERE session_id = ? ORDER BY ts`
+       ).all(id) as Message[];
+       result.set(id, rows);
+     }
+     return result;
+   }

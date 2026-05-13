@@ -1,0 +1,16 @@
+{
+  "T-01": "把表单 onSubmit 改为不依赖按钮 click 事件；删除密码框 onKeyDown 里的 preventDefault。手测 Chrome/Safari/Firefox 三家 Enter 键提交均生效。",
+  "T-03": {
+    "status": "partial",
+    "summary": "客户端 toggle 已上线，prefers-color-scheme 媒体查询接好；SSR 首屏闪烁未解（next/themes 限制），后续单独立 ticket。"
+  },
+  "T-04": {
+    "status": "blocked",
+    "summary": "依赖 T-03 的 SSR 闪烁问题。fuse.js 已评估（bundle +12KB 可接受），等主题切换稳定后再实施。"
+  },
+  "T-05": "10 个 legacy 文件全部替换为原生 DOM API；package.json 移除 jquery 依赖；bundle 减少 31.2 KB（gzip）。",
+  "T-08": {
+    "status": "failed",
+    "summary": "改完 README 后 markdown-link-check 仍报红——发现 link checker 配置文件指向旧 CI URL；这次只回滚 README，配置漂移另起 ticket 处理。"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "B-01": "用 better-sqlite3 的 prepare/all 形式重写 queryUserSessions，userId 走参数绑定。新增单测覆盖 ' OR '1'='1 注入串。",
+  "B-02": {
+    "status": "partial",
+    "summary": "为 sessions.session_id 加 UNIQUE 索引；EXPLAIN QUERY PLAN 验证走索引。JOIN 重构（去 N+1）拆到 #2418 单独 PR，本 PR 不含。"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "decision-board-decisions-v1",
+  "decisions": {
+    "T-01": { "status": "accept", "notes": "" },
+    "T-02": {
+      "status": "reject",
+      "notes": "Safari 23.4 已修复底层 bug，等用户升级即可，下季度复查",
+      "agentNotes": "<p>查了 <code>caniuse</code> 和 webkit 的 issue tracker：<strong>Safari 23.4 的修复只针对 will-change: transform 的某些 case</strong>，原 issue 在 <code>transform: translateZ(0)</code> + sticky 组合上没复测过。</p><p>建议 reject 前至少跑一次最小复现确认我们这个 case 确实被覆盖。否则用户得等浏览器更新，期间 a11y 体验持续退化。</p><p>参考：<a href=\"https://bugs.webkit.org/show_bug.cgi?id=156990\">webkit bug 156990</a></p>"
+    },
+    "T-03": {
+      "status": "accept",
+      "notes": "用户调研支持，先做",
+      "agentNotes": "<p>同意 accept。SSR 闪烁那块我读了 <code>app/layout.tsx</code>——根因是 cookie-based theme detection 没接好，可以用 <code>next/headers</code> 同步读 cookie 来避开闪烁，不必依赖 next/themes。</p><p>给 T-04 留个口子：本次 PR 只接 <code>ThemeProvider</code> 但暴露 <code>useTheme()</code> hook，后续模糊搜索的高亮色不会被锁死在某个主题。</p>"
+    },
+    "T-04": {
+      "status": "accept",
+      "notes": "依赖 T-03，先排期占位",
+      "agentNotes": "<p>blocked 状态合理，但 <code>fuse.js</code> 的接入本身（不含主题相关的视觉部分）可以先做：</p><ul><li>新建 <code>src/lib/search.ts</code>，导出 <code>fuzzyMatch(query, items)</code> 纯函数</li><li>单测覆盖 threshold / weight 配置</li><li>UI 接入留到 T-03 的 SSR 解决后</li></ul><p>这样 blocker 解除当天即可 ship，不是从零开始。</p>"
+    },
+    "T-05": { "status": "accept", "notes": "" },
+    "T-06": {
+      "status": "reject",
+      "notes": "QA 实测覆盖率波动 < 2%，ROI 不足",
+      "agentNotes": "<p>同意 reject。跑了 codecov 历史 6 个月数据：56% → 70% 这 14 个点需要重写约 240 个 stub test，按当前 PR 节奏估 <strong>4-5 周纯投入</strong>。</p><p>替代方案：把覆盖率门槛从「全局」改为「diff 覆盖率」（PR 内新增/改动代码 ≥ 80%）。ROI 更高，且能阻止覆盖率继续下滑。</p>"
+    },
+    "T-08": {
+      "status": "accept",
+      "notes": "本想顺手做完，发现 link checker 配置漂移，回滚",
+      "agentNotes": "<p>看到 link checker 的 stderr 了。问题不是 README 本身，是 <code>.markdown-link-check.json</code> 第 12 行的 <code>replacementPatterns</code> 仍指向 <code>ci.example.com</code>——这是去年迁移 CI 后的配置漂移。</p><p>下一步建议：</p><ul><li>独立 PR 修 <code>.markdown-link-check.json</code></li><li>合并后重跑 T-08 的 README 改动</li><li>把 link-check 配置漂移加进 quarterly governance audit</li></ul>"
+    }
+  }
+}

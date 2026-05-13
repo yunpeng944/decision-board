@@ -1,0 +1,22 @@
+--- a/README.md
++++ b/README.md
+@@ -12,9 +12,15 @@
+ ## Setup
+
+ ```bash
+-pnpm install
+-pnpm dev
++# Node >= 20 required (see .nvmrc)
++pnpm install --frozen-lockfile
++pnpm dev          # starts on http://localhost:3000
+ ```
+
++## Troubleshooting
++
++- 端口被占用：`PORT=3001 pnpm dev`
++- macOS 上 sharp 安装失败：`pnpm rebuild sharp`
++
+ ## Contributing
+
+# ↑ 本次尝试到此为止 —— markdown-link-check 仍因 .markdown-link-check.json
+# 配置文件中指向旧的 ci.example.com URL 报红。回滚此 PR。

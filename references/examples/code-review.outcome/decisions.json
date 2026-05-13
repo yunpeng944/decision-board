@@ -1,0 +1,8 @@
+{
+  "schema": "decision-board-decisions-v1",
+  "decisions": {
+    "B-01": { "status": "accept", "notes": "" },
+    "B-02": { "status": "accept", "notes": "索引先合，JOIN 重构开第二个 PR" },
+    "S-01": { "status": "reject", "notes": "用 z.infer 会让 schema 文件被 import 链反向依赖，引入更糟的循环；维持现状 + lint rule 防漂移" }
+  }
+}

@@ -1,0 +1,15 @@
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -55,13 +55,7 @@
+
+ ## 做契约变更
+
+-### 五步流程
+-1. 先确认契约范围（API / 文件格式 / hook 接口）
+-2. 先更新测试（红）
+-3. 写最小实现让测试过（绿）
+-4. 重构保持测试通过
+-5. 更新 docs 与 changelog
+-
+-（详细 checklist 见 docs/agents-governance.md）
++先识别触发条件后跳转 [docs/agents-governance.md](docs/agents-governance.md#契约变更-checklist)。
