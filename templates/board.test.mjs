@@ -78,15 +78,19 @@ test('items[*] strict whitelist — no extension render path', () => {
     'extensionsBlock variable must be removed');
 });
 
-test('JS defines buildPromptPayload using shell heredoc (方案 B)', () => {
+test('JS defines buildPromptPayload using shell heredoc + @ protocol reference (v2)', () => {
   assert.ok(TEMPLATE.includes('buildPromptPayload'));
   // prompt header
   assert.ok(TEMPLATE.includes('# decision-board 决定执行'));
   // shell heredoc Step 1 marker
   assert.ok(TEMPLATE.includes("EOF_DECISIONS"), 'prompt must use shell heredoc EOF_DECISIONS');
   assert.ok(TEMPLATE.includes('mkdir -p'), 'prompt must run mkdir before cat');
-  // three-step protocol
-  assert.ok(TEMPLATE.includes('Step 1') && TEMPLATE.includes('Step 2') && TEMPLATE.includes('Step 3'));
+  // Only Step 1 lives in clipboard now; Step 2/3 moved to prompts/execute-protocol.md
+  assert.ok(TEMPLATE.includes('Step 1'), 'clipboard prompt must contain Step 1 header');
+  assert.equal(/'## Step 2'/.test(TEMPLATE), false, 'Step 2 must move to protocol file');
+  assert.equal(/'## Step 3'/.test(TEMPLATE), false, 'Step 3 must move to protocol file');
+  // v2: clipboard pulls protocol via @ reference (client-side expansion)
+  assert.match(TEMPLATE, /'@'\s*\+\s*protocolFile/, 'clipboard must lead with @<protocol_file>');
   // reads __meta.paths for artifact paths
   assert.ok(TEMPLATE.includes('boardData.__meta'));
 });
@@ -173,14 +177,17 @@ test('zero npm deps: no import statements in script block', () => {
   assert.equal(/^\s*import\s/m.test(scriptBlock), false);
 });
 
-test('buildPromptPayload reads renderScript from __meta (no hardcoded ~/.claude/)', () => {
-  // Step 3 of the copied prompt must use a meta-driven path so the skill is portable
-  // across ~/.claude/skills/ (Claude Code), ~/.codex/skills/ (Codex CLI),
-  // and <project>/.claude/skills/ (project-level) installs.
-  assert.equal(TEMPLATE.includes('~/.claude/skills/decision-board/scripts/render.mjs'), false,
-    'hardcoded Claude Code path must not appear — break cross-tool compatibility');
-  assert.ok(TEMPLATE.includes('meta.render_script'), 'buildPromptPayload must read meta.render_script');
-  assert.match(TEMPLATE, /'node ' \+ (?:shq\()?renderScript/, 'Step 3 command must concatenate renderScript variable (optionally shell-escaped)');
+test('buildPromptPayload reads protocol_file from __meta (no hardcoded ~/.claude/)', () => {
+  // v2: clipboard references prompts/execute-protocol.md via @ — path must be meta-driven
+  // so the skill is portable across ~/.claude/skills/ (Claude Code), ~/.codex/skills/
+  // (Codex CLI), and <project>/.claude/skills/ (project-level) installs.
+  assert.equal(TEMPLATE.includes('~/.claude/skills/decision-board/prompts/'), false,
+    'hardcoded Claude Code path must not appear — breaks cross-tool compatibility');
+  assert.ok(TEMPLATE.includes('meta.protocol_file'), 'buildPromptPayload must read meta.protocol_file');
+  // Old behavior: clipboard carried a `node <render_script> --items ... --out ...` command.
+  // v2: protocol file owns the render command — clipboard does not embed it.
+  assert.equal(/'node '\s*\+\s*shq\(renderScript\)/.test(TEMPLATE), false,
+    'v2 must not embed `node <render_script>` in clipboard prompt (moved to protocol file)');
 });
 
 test('does not preserve legacy boardDir camelCase meta key', () => {
@@ -197,23 +204,36 @@ test('drops legacy .done-panel CSS selectors', () => {
   assert.ok(TEMPLATE.includes('.outcome-panel'), '.outcome-panel CSS must remain');
 });
 
-test('buildPromptPayload uses shq() to shell-escape paths in copied prompt', () => {
-  // boardDir / itemsPath / htmlPath / renderScript may contain spaces or quotes
-  // when user passes custom --out; the prompt must not break under such inputs.
+test('buildPromptPayload uses shq() to shell-escape boardDir in heredoc (v2: only heredoc paths shell-evaluated)', () => {
+  // boardDir 在 Step 1 heredoc 里被 shell 执行，必须 shell-escape。
+  // v2 clipboard 不再包含 node / git diff 等命令；items / html / project_root 是声明性
+  // 路径（agent 读，不进 shell），无须 shq()。
   assert.match(TEMPLATE, /const shq\s*=/, 'must define shq shell-quote helper');
-  assert.ok(TEMPLATE.includes("shq(boardDir)"), 'mkdir -p must wrap boardDir with shq()');
-  assert.ok(TEMPLATE.includes('shq(itemsPath)'), '--items must wrap itemsPath with shq()');
-  assert.ok(TEMPLATE.includes('shq(htmlPath)'), '--out must wrap htmlPath with shq()');
+  assert.ok(TEMPLATE.includes('shq(boardDir)'), 'mkdir -p must wrap boardDir with shq()');
+  assert.equal(/shq\(itemsPath\)/.test(TEMPLATE), false,
+    'v2: itemsPath is declarative (board_dir / items / project_root), not shell-evaluated');
+  assert.equal(/shq\(htmlPath\)/.test(TEMPLATE), false,
+    'v2: htmlPath is declarative, not shell-evaluated');
 });
 
-test('buildPromptPayload adapts example id prefix from items[0].id (no hardcoded R-XX)', () => {
-  // prompt template must derive idPrefix from the first decision/item id
-  // (not hardcoded "R-XX" — would mismatch T-/U-/B- boards).
-  assert.match(TEMPLATE, /const idPrefix\s*=/, 'must derive idPrefix');
-  assert.match(TEMPLATE, /const idExample\s*=/, 'must build idExample');
-  // No more hardcoded R-XX literals in the prompt body
-  assert.equal(/`"R-XX":\s/.test(TEMPLATE), false,
-    'hardcoded "R-XX": examples must not appear — use idExample');
+test('buildPromptPayload emits 3 mandatory path declarations (board_dir / items / project_root)', () => {
+  // v2: clipboard 携带 3 条路径，其余由协议文件按约定推导
+  assert.match(TEMPLATE, /'board_dir='\s*\+\s*boardDir/,
+    'clipboard must declare board_dir=<path>');
+  assert.match(TEMPLATE, /'items='\s*\+\s*itemsPath/,
+    'clipboard must declare items=<path>');
+  assert.match(TEMPLATE, /'project_root='\s*\+\s*projectRoot/,
+    'clipboard must declare project_root=<path>');
+});
+
+test('buildPromptPayload conditionally emits html= line when --out is non-default', () => {
+  // 当 htmlPath ≠ <board_dir>/board.html 时，clipboard 加 html=<path>
+  // 覆盖协议文件的默认推导规则（html = board_dir/board.html）。
+  assert.match(TEMPLATE, /htmlOverride\s*=/, 'must compute htmlOverride conditionally');
+  assert.match(TEMPLATE, /htmlPath\s*!==\s*defaultHtml/,
+    'override condition must compare htmlPath against board_dir/board.html');
+  assert.match(TEMPLATE, /'\\nhtml='\s*\+\s*htmlPath/,
+    'override line must format as "html=<htmlPath>"');
 });
 
 test('has AUTO_RELOAD_META placeholder for --auto-reload', () => {
@@ -297,17 +317,21 @@ test('agentNotes long-content collapse UX present', () => {
   assert.match(TEMPLATE, /\.agent-notes-collapse-btn/, 'render() / event binding must reference .agent-notes-collapse-btn');
 });
 
-test('buildPromptPayload Step 2 mentions agentNotes write-back protocol', () => {
-  // 上轮 R-03 污染就是因为 prompt Step 2 没说 agentNotes; 必须明确写 agent 补充走 agentNotes
-  assert.match(TEMPLATE, /agentNotes/,
-    'prompt template must mention agentNotes field somewhere');
-  // 强 assertion: Step 2 段落内要有 agentNotes 指引
-  // Step 2 描述在 '## Step 2' 之后到 '## Step 3' 之前
-  const step2Match = TEMPLATE.match(/## Step 2[\s\S]*?## Step 3/);
-  assert.ok(step2Match, 'Step 2 section must exist in prompt');
-  assert.match(step2Match[0], /agentNotes/, 'Step 2 must mention agentNotes specifically');
-  assert.match(step2Match[0], /不要修改用户.{0,4}notes|不动用户.{0,4}notes|不得.{0,4}修改.{0,4}notes/,
-    'Step 2 must warn against overwriting user notes');
+test('prompts/execute-protocol.md exists and owns Step 2 / Step 3 protocol', () => {
+  // v2: clipboard 不再内联 Step 2 / Step 3 文本，全部移到协议文件。协议文件必须存在且
+  // 携带 R-03 防御核心（agent 反馈走 agentNotes + 严禁修改用户 notes）。
+  const protocolPath = join(__dirname, '..', 'prompts', 'execute-protocol.md');
+  const PROTOCOL = readFileSync(protocolPath, 'utf-8');
+  assert.match(PROTOCOL, /## Step 2/, 'protocol file must define Step 2');
+  assert.match(PROTOCOL, /## Step 3/, 'protocol file must define Step 3');
+  assert.match(PROTOCOL, /agentNotes/, 'protocol must mention agentNotes field');
+  assert.match(PROTOCOL, /严禁修改用户.{0,4}notes|不要修改用户.{0,4}notes|不动用户.{0,4}notes|不得.{0,4}修改.{0,4}notes/,
+    'protocol must warn against overwriting user notes (R-03 defense)');
+  // 必须覆盖 4 种 summaries.json 状态
+  for (const status of ['blocked', 'partial', 'failed']) {
+    assert.match(PROTOCOL, new RegExp(status),
+      'protocol must document summaries status: ' + status);
+  }
 });
 
 // ============ item header outcome preview + 详情面板瘦身 ============

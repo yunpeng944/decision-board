@@ -204,6 +204,27 @@ test('CLI: render.mjs injects absolute render_script path into output HTML', () 
   } finally { rmSync(tmp, { recursive: true }); }
 });
 
+test('CLI: render.mjs injects absolute protocol_file path into output HTML', () => {
+  // v2: clipboard 用 @<protocol_file> 引用执行协议；路径必须由 render 注入绝对路径,
+  // 跨工具 (Claude Code ~/.claude/, Codex CLI ~/.codex/) 自动适配。
+  const tmp = mkdtempSync(join(tmpdir(), 'rb-pf-'));
+  const itemsPath = join(tmp, 'items.json');
+  const out = join(tmp, 'out.html');
+  try {
+    writeFileSync(itemsPath, JSON.stringify({
+      title: 't', categories: [{ id: 1, label: 'c' }],
+      items: [{ id: 'A', cat: 1, title: 'x' }]
+    }));
+    execFileSync('node', [join(PKG_ROOT, 'scripts/render.mjs'), '--items', itemsPath, '--out', out, '--no-snippets'], { stdio: 'ignore' });
+    const html = readFileSync(out, 'utf-8');
+    const data = extractBoardData(html);
+    assert.ok(data.__meta.paths.protocol_file, 'protocol_file must be present in __meta.paths');
+    assert.ok(data.__meta.paths.protocol_file.startsWith('/'), 'protocol_file must be absolute');
+    assert.ok(data.__meta.paths.protocol_file.endsWith('prompts/execute-protocol.md'),
+      'protocol_file must end with prompts/execute-protocol.md');
+  } finally { rmSync(tmp, { recursive: true }); }
+});
+
 // CLI dispatcher: --mode outcomes-only / snippets-only / invalid
 
 test('CLI --mode outcomes-only: patches outcomes into existing HTML', () => {

@@ -324,7 +324,8 @@ function runFull(args) {
       html: absOut,
       projectRoot: resolve(args.projectRoot || process.cwd()),
       board_dir: boardDir,
-      render_script: join(PKG_ROOT, 'scripts/render.mjs')
+      render_script: join(PKG_ROOT, 'scripts/render.mjs'),
+      protocol_file: join(PKG_ROOT, 'prompts/execute-protocol.md')
     }
   };
 

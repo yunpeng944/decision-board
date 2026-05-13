@@ -83,15 +83,11 @@ node ${baseDir}/scripts/render.mjs --items <board_dir>/items.json
 
 ### Step 3：用户决定 → 实施 → 回填
 
-用户在浏览器里勾选每条决定，点 **「🤖 复制为 prompt」** 按钮——复制内容是一段三步 prompt，paste 给 Claude Code / Codex CLI：
+用户在浏览器里勾选每条决定，点 **「🤖 复制为 prompt」** 按钮——复制内容是一段精简 prompt：首行用 `@<protocol_file>` 把 `prompts/execute-protocol.md` 内联到 agent 上下文，正文只携带动态部分（`board_dir` / `items` / `project_root` 三条路径 + Step 1 heredoc）。粘到 Claude Code / Codex CLI，客户端展开 `@` → agent 收到完整指令。
 
-- **Step 1（机械执行）**：`mkdir -p {board_dir} && cat > {board_dir}/decisions.json <<'EOF_DECISIONS' ... EOF_DECISIONS` —— shell heredoc 把决定原样写到磁盘。agent 用 Bash 工具一行执行，无解读空间、无忽略风险。
-- **Step 2（实施）**：对每条 `status === "accept"` 实施变更；每条保存 `git diff > {board_dir}/diffs/<id>.diff`；摘要写到 `{board_dir}/summaries.json`：
-  - 成功：`"T-XX": "已删除 N 行 / 已新增 ..."`
-  - 受阻（accept 但因冲突 / 工作树脏 / 不可行无法实施）：`"T-XX": {"status": "blocked", "summary": "原因 ..."}`
-  - 部分：`"T-XX": {"status": "partial", "summary": "..."}`
-  - 失败：`"T-XX": {"status": "failed", "summary": "..."}`
-- **Step 3（刷新）**：`render.mjs --items {items} --out {html}` 重新生成 HTML，让用户刷新浏览器看徽标（✅ / ⛔ / ⏸ / ❌）。
+- **Step 1（机械执行，在 clipboard 里）**：`mkdir -p {board_dir} && cat > {board_dir}/decisions.json <<'EOF_DECISIONS' ... EOF_DECISIONS` —— shell heredoc 把决定原样写到磁盘。agent 用 Bash 工具一行执行，无解读空间、无忽略风险。
+- **Step 2 + Step 3（在 `prompts/execute-protocol.md` 里）**：实施 accept 条目（保存 diff + 摘要四态：成功 / blocked / partial / failed）、写 `agentNotes`（不动用户 `notes`）、刷新 HTML。协议是 clipboard 协议的**单一源**，修改时只改这一个文件，board.html 内不重复。
+- **路径推导规则（协议文件内）**：`html` / `summaries` / `diffs_dir` / `decisions` 默认由 `<board_dir>/...` 派生；`render_script` 由 `@` 行替换 `prompts/execute-protocol.md → scripts/render.mjs`。clipboard 显式传则覆盖默认（例如 `--out` 改了 board.html 位置，clipboard 会带 `html=` 行）。
 
 agent 还要在对话中**显式汇报阻塞条目和后续条件**，让用户能判定下一步。
 

@@ -994,70 +994,37 @@ function buildExportPayload() {
 function buildPromptPayload() {
   const meta = (boardData.__meta && boardData.__meta.paths) || {};
   const payload = buildExportPayload();
+  const decKeys = Object.keys(payload.decisions);
   const acceptCount = Object.values(payload.decisions).filter((d) => d.status === 'accept').length;
   const boardDir = meta.board_dir || '<board-dir>';
   const itemsPath = meta.items || (boardDir + '/items.json');
   const htmlPath = meta.html || (boardDir + '/board.html');
   const projectRoot = meta.projectRoot || '<project-root>';
-  const renderScript = meta.render_script || '<skill>/scripts/render.mjs';
+  const protocolFile = meta.protocol_file || '<skill>/prompts/execute-protocol.md';
   const shq = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
-  const firstId = Object.keys(payload.decisions)[0] || (items[0] && items[0].id) || 'X-01';
-  const idPrefix = (firstId.match(/^([A-Za-z]+-)/) || [null, 'X-'])[1];
-  const idExample = idPrefix + 'XX';
   const decisionsJson = JSON.stringify(payload, null, 2);
+  // --out fallback: htmlPath 不在 board_dir 默认位置时，把 html 也写进 clipboard
+  // （协议文件默认按 <board_dir>/board.html 推导）
+  const defaultHtml = boardDir + '/board.html';
+  const htmlOverride = (htmlPath && htmlPath !== defaultHtml) ? ('\nhtml=' + htmlPath) : '';
   return [
+    '@' + protocolFile,
+    '',
     '# decision-board 决定执行',
     '',
-    '我刚在 decision-board 上完成「' + (boardData.title || 'untitled') + '」，请按以下三步实施（共 ' + Object.keys(payload.decisions).length + ' 条决定，accept ' + acceptCount + ' 条）。',
+    '共 ' + decKeys.length + ' 条决定（accept ' + acceptCount + ' 条）。按 @ 协议 Step 2 / Step 3 实施。',
     '',
-    '## Step 1：把决定落盘（机械执行，无需理解 JSON 内容）',
+    'board_dir=' + boardDir,
+    'items=' + itemsPath,
+    'project_root=' + projectRoot + htmlOverride,
     '',
-    '用 Bash 工具直接执行下面这段——`cat` heredoc 会把决定写到 board 目录的 `decisions.json`：',
+    '## Step 1：落盘（机械执行）',
     '',
     '```bash',
     'mkdir -p ' + shq(boardDir) + ' && cat > ' + shq(boardDir + '/decisions.json') + " <<'EOF_DECISIONS'",
     decisionsJson,
     'EOF_DECISIONS',
     '```',
-    '',
-    '这是本轮决定的权威记录；下次 rerun render 时 HTML 会从这个文件恢复。',
-    '',
-    '## Step 2：实施 accept 条目',
-    '',
-    '工件路径：',
-    '- board 目录: `' + boardDir + '`',
-    '- items.json: `' + itemsPath + '`',
-    '- board HTML: `' + htmlPath + '`',
-    '- project root: `' + projectRoot + '`',
-    '',
-    '对每条 `status === "accept"`：',
-    '1. 实施变更（参照条目的 `proposal` 字段；带 `dependsOn` 时先看依赖）',
-    '2. `git diff -- <file>` 保存到 `' + boardDir + '/diffs/<id>.diff`',
-    '3. 实施摘要写到 `' + boardDir + '/summaries.json`：',
-    '   - 成功：`"' + idExample + '": "已删除 N 行 / 已新增 ..."`',
-    '   - 受阻（accept 但因冲突 / 不可行）：`"' + idExample + '": {"status": "blocked", "summary": "..."}`',
-    '   - 部分：`"' + idExample + '": {"status": "partial", "summary": "..."}`',
-    '   - 失败：`"' + idExample + '": {"status": "failed", "summary": "..."}`',
-    '',
-    '**不要静默跳过受阻条目**——用 object 形式让浏览器显示 ⛔ 徽标。',
-    '',
-    '### Agent 反馈写到 `agentNotes` 字段（不要修改用户 `notes`）',
-    '',
-    '如果实施过程中有需要让用户看到的补充——plan 调整、Explore 发现的事实、阻塞原因、AskUserQuestion 收敛结果——把对应内容写到 `' + boardDir + '/decisions.json` 同 item 的 `agentNotes` 字段（与 `status` / `notes` 平级）。`agentNotes` 接受 sanitized HTML 子集：可用 `<p><ul><ol><li><code><pre><strong><em><a href>` 等富文本标签；`<script>` / `<svg>` / `<iframe>` / `<base>` / `on*=` / `javascript:` URL 等会被 sanitize 删除（写了浪费 token）。',
-    '',
-    '**严禁修改用户 `notes` 字段**——那是用户决定面板的输入区，agent 不得覆盖 / 追加 / 清空。Agent 回复一律走 `agentNotes`。HTML render 时 `agentNotes` 非空会自动在 item header 显示 💬 黄徽标，body 中显示 "Agent 回复" 块（长内容会自动折叠）；用户刷新即可看到。',
-    '',
-    '## Step 3：刷新 HTML',
-    '',
-    '```bash',
-    'node ' + shq(renderScript) + ' \\',
-    '  --items ' + shq(itemsPath) + ' \\',
-    '  --out ' + shq(htmlPath),
-    '```',
-    '',
-    'render 自动从 board 目录读 decisions / summaries / diffs/ 合成最新 HTML。完成后告诉用户刷新浏览器查看徽标（✅ / ⛔ / ⏸ / ❌）。',
-    '',
-    '`status === "pending"` 不实施，但在汇报里列出。',
     ''
   ].join('\n');
 }

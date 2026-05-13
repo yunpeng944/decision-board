@@ -38,6 +38,7 @@
     "SKILL.md",
     "scripts/",
     "templates/",
+    "prompts/",
     "references/",
     "tests/",
     "README.md",
