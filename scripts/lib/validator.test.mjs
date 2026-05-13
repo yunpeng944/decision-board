@@ -96,3 +96,33 @@ test('multiple type union', () => {
   assert.equal(validate('x', schema).length, 0);
   assert.equal(validate(42, schema).length, 1);
 });
+
+test('additionalProperties false rejects unknown keys', () => {
+  const schema = {
+    type: 'object',
+    properties: { id: { type: 'string' }, title: { type: 'string' } },
+    additionalProperties: false,
+  };
+  assert.equal(validate({ id: 'x', title: 'y' }, schema).length, 0);
+  const errors = validate({ id: 'x', title: 'y', tags: ['a'] }, schema);
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].path, 'tags');
+  assert.equal(errors[0].error, 'additional property not allowed');
+});
+
+test('additionalProperties false bubbles up reserved-name conflicts', () => {
+  const itemSchema = {
+    type: 'array',
+    items: {
+      type: 'object',
+      properties: { id: { type: 'string' }, why: { type: 'string' } },
+      additionalProperties: false,
+    },
+  };
+  const errors = validate(
+    [{ id: 'T-01', why: 'x' }, { id: 'T-02', agentNotes: '<p>bad</p>' }],
+    itemSchema
+  );
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0].path, '1/agentNotes');
+});

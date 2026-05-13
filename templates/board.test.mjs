@@ -39,7 +39,7 @@ test('contains key interactive button hooks (dump JSON / dump prompt / copy / re
     assert.equal(TEMPLATE.includes('id="' + removedId + '"'), false, 'removed element still present: ' + removedId);
   }
   // class hooks expected by render
-  for (const cls of ['snippet-btn', 'diff-btn', 'decision-panel', 'outcome-panel', 'dump-decisions-btn', 'extensions']) {
+  for (const cls of ['snippet-btn', 'diff-btn', 'decision-panel', 'outcome-panel', 'dump-decisions-btn']) {
     assert.ok(TEMPLATE.includes(cls), 'missing class hook ' + cls);
   }
 });
@@ -68,10 +68,14 @@ test('JS defines OUTCOME_META with done/blocked/partial/failed entries', () => {
   }
 });
 
-test('JS defines unknown-field fallback rendering (KNOWN_FINDING_FIELDS + renderExtensions)', () => {
-  assert.ok(TEMPLATE.includes('KNOWN_FINDING_FIELDS'));
-  assert.ok(TEMPLATE.includes('renderExtensions'));
-  assert.ok(TEMPLATE.includes('extensionsBlock'));
+test('items[*] strict whitelist — no extension render path', () => {
+  // 灵活扩展已下线 (items[*] additionalProperties: false); 这些符号必须从模板移除
+  assert.equal(TEMPLATE.includes('KNOWN_FINDING_FIELDS'), false,
+    'KNOWN_FINDING_FIELDS Set must be removed (no extension whitelist needed)');
+  assert.equal(TEMPLATE.includes('renderExtensions'), false,
+    'renderExtensions function must be removed');
+  assert.equal(TEMPLATE.includes('extensionsBlock'), false,
+    'extensionsBlock variable must be removed');
 });
 
 test('JS defines buildPromptPayload using shell heredoc (方案 B)', () => {

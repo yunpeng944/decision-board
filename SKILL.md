@@ -8,7 +8,7 @@ description: |
   RFC 评审、迁移检查表、风险登记册、code review、治理审计、PR triage 等。
   Anthropic SKILL.md 规范，零外部依赖（Node 18+ 内置模块即可），
   跨 Claude Code / Codex CLI / 任何 SKILL.md 兼容工具。
-version: 0.4.8
+version: 0.5.0
 allowed-tools: Read, Write, Edit, Bash
 user-invocable: true
 command-arg-mode: raw
@@ -125,9 +125,10 @@ HTML render 会在 agentNotes 非空时自动：
 
 ## 灵活扩展
 
-在不破坏 schema 的前提下，model 可以放开做：
+`items[*]` 是 **strict 白名单**（10 字段：`id` / `cat` / `sev` / `title` / `loc` / `why` / `proposal` / `cite` / `snippets` / `outcome`），不接受任何额外字段；非白名单字段触发 `INVALID_ITEMS_FORMAT`。需要承载结构化元数据（effort / tags / dependsOn / risk-blast-radius 等）时塞进 `why` / `proposal` 的 HTML 子集（`<p>` / `<ul>` / `<li>` / `<em>` / `<code>`）。参考 `references/examples/todo-triage.items.json`。
 
-- **item 上加自定义字段**：例如 `effort: "small"`、`dependsOn: ["T-02"]`、`tags: ["frontend"]`、`riskBlastRadius: "low"`。HTML 模板自动把白名单（id/cat/sev/title/loc/why/proposal/cite/snippets/outcome）之外的所有顶层字段以 key-value 表格渲染在 item 卡片末尾「扩展信息」区，sanitizer 仍生效。参考 `references/examples/todo-triage.items.json`。
+下面三个仍是灵活点：
+
 - **categories 任意命名 + tone**：label/tone 完全自定义（red/orange/yellow/green/purple/accent），model 自决分类粒度与色系。
 - **outcome.status 不限 `done`**：`done` / `blocked` / `partial` / `failed` 是预置样式；未知 status 字符串降级为灰色 default badge，不阻塞渲染。
 - **board 顶层 `__meta`**：items.json 可预填 `__meta: {paths: {...}}` 等元数据；render.mjs 会保留它，并补全 paths/renderedAt/renderVersion 字段。

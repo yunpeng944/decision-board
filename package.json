@@ -1,6 +1,6 @@
 {
   "name": "decision-board",
-  "version": "0.4.8",
+  "version": "0.5.0",
   "description": "Cross-tool SKILL.md: render items.json into an interactive offline decision board — pending/accept/reject + shell-heredoc disk roundtrip + diff playback. Zero npm deps.",
   "type": "module",
   "author": "lypworkon1",

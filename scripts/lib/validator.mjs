@@ -47,6 +47,14 @@ function validateNode(data, schema, path, errors) {
         }
       }
     }
+    if (schema.additionalProperties === false && data && typeof data === 'object') {
+      const allowed = new Set(Object.keys(schema.properties || {}));
+      for (const key of Object.keys(data)) {
+        if (!allowed.has(key)) {
+          errors.push({ path: joinPath(path, key), error: 'additional property not allowed' });
+        }
+      }
+    }
   }
   if ((schema.type === 'array' || Array.isArray(data)) && schema.items && Array.isArray(data)) {
     for (let i = 0; i < data.length; i++) {

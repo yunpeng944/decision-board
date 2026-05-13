@@ -26,6 +26,7 @@
       "items": {
         "type": "object",
         "required": ["id", "cat", "title"],
+        "additionalProperties": false,
         "properties": {
           "id": { "type": "string", "minLength": 1 },
           "cat": { "type": "integer", "minimum": 1 },

@@ -394,15 +394,6 @@ h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; letter-spacing: -0.02em
   font-family: var(--font-mono); margin-bottom: 8px;
 }
 
-.extensions {
-  display: grid; grid-template-columns: max-content 1fr;
-  gap: 4px 16px; margin-top: 14px;
-  padding-top: 12px; border-top: 1px dashed var(--line);
-  font-size: 12px;
-}
-.extensions dt { color: var(--muted); font-family: var(--font-mono); }
-.extensions dd { margin: 0; color: var(--fg); word-break: break-word; }
-
 .diff-btn {
   background: transparent; border: 1px solid var(--line);
   color: var(--muted); padding: 3px 10px; border-radius: 4px;
@@ -702,25 +693,6 @@ function formatRelativeTime(iso) {
   if (d < 30) return d + ' 天前';
   return iso.slice(0, 10);
 }
-const KNOWN_FINDING_FIELDS = new Set([
-  'id', 'cat', 'sev', 'title', 'loc', 'why', 'proposal', 'cite',
-  'done', 'outcome', 'snippets'
-]);
-function renderExtValue(v) {
-  if (v === null || v === undefined) return '';
-  if (Array.isArray(v)) return v.map((x) => typeof x === 'object' ? escapeHtml(JSON.stringify(x)) : escapeHtml(x)).join(', ');
-  if (typeof v === 'object') return '<code>' + escapeHtml(JSON.stringify(v)) + '</code>';
-  return escapeHtml(v);
-}
-function renderExtensions(f) {
-  const items = [];
-  for (const k of Object.keys(f)) {
-    if (KNOWN_FINDING_FIELDS.has(k)) continue;
-    items.push('<dt>' + escapeHtml(k) + '</dt><dd>' + renderExtValue(f[k]) + '</dd>');
-  }
-  if (items.length === 0) return '';
-  return '<dl class="extensions">' + items.join('') + '</dl>';
-}
 function badgeText(sev) { return sev === 'high' ? '高' : sev === 'med' ? '中' : '低'; }
 function badgeClass(sev) { return sev === 'high' ? 'high' : sev === 'med' ? 'med' : 'low'; }
 
@@ -899,8 +871,6 @@ function render() {
       '</div>'
     ) : '';
 
-    const extensionsBlock = renderExtensions(f);
-
     return [
       '<div class="finding" data-id="', f.id, '">',
         '<div class="finding-head">',
@@ -919,7 +889,6 @@ function render() {
           (f.why ? '<div class="field"><div class="field-label">为什么</div><div class="field-content">' + f.why + '</div></div>' : ''),
           (f.proposal ? '<div class="field"><div class="field-label">建议改成</div><div class="field-content">' + f.proposal + '</div></div>' : ''),
           (cites ? '<div class="field"><div class="field-label">引用</div><div class="field-content">' + cites + '</div></div>' : ''),
-          extensionsBlock,
           outcomePanel,
           agentNotesBlock,
           decisionPanel,
