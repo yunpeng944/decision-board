@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "decision-board items input",
+  "type": "object",
+  "required": ["title", "categories", "items"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "subtitle": { "type": "string" },
+    "method": { "type": "string" },
+    "sourcesTitle": { "type": "string" },
+    "categories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "tone": { "enum": ["red", "orange", "yellow", "green", "purple", "accent"] }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "cat", "title"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "cat": { "type": "integer", "minimum": 1 },
+          "sev": { "enum": ["high", "med", "low"] },
+          "title": { "type": "string", "minLength": 1 },
+          "loc": { "type": "string" },
+          "why": { "type": "string" },
+          "proposal": { "type": "string" },
+          "cite": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "snippets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["file", "start", "end", "lines"],
+              "properties": {
+                "file": { "type": "string" },
+                "start": { "type": "integer", "minimum": 1 },
+                "end": { "type": "integer", "minimum": 1 },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["n", "text"],
+                    "properties": {
+                      "n": { "type": "integer", "minimum": 1 },
+                      "text": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "outcome": {
+            "type": "object",
+            "required": ["status", "summary"],
+            "properties": {
+              "status": { "enum": ["done", "blocked", "partial", "failed"] },
+              "summary": { "type": "string" },
+              "completedAt": { "type": "string" },
+              "diff": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "url": { "type": "string" },
+          "label": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      }
+    }
+  }
+}

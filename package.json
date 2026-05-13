@@ -1,0 +1,46 @@
+{
+  "name": "decision-board",
+  "version": "0.4.8",
+  "description": "Cross-tool SKILL.md: render items.json into an interactive offline decision board — pending/accept/reject + shell-heredoc disk roundtrip + diff playback. Zero npm deps.",
+  "type": "module",
+  "author": "lypworkon1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yunpeng944/decision-board.git"
+  },
+  "homepage": "https://github.com/yunpeng944/decision-board#readme",
+  "bugs": {
+    "url": "https://github.com/yunpeng944/decision-board/issues"
+  },
+  "scripts": {
+    "test": "node --test 'scripts/**/*.test.mjs' 'templates/*.test.mjs'",
+    "test:e2e": "tests/e2e.sh",
+    "demo": "node scripts/render.mjs --items references/examples/todo-triage.items.json"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT",
+  "keywords": [
+    "skill",
+    "agent-skill",
+    "claude-code",
+    "codex-cli",
+    "decision-board",
+    "triage",
+    "backlog",
+    "rfc",
+    "code-review",
+    "audit",
+    "interactive-html"
+  ],
+  "files": [
+    "SKILL.md",
+    "scripts/",
+    "templates/",
+    "references/",
+    "tests/",
+    "README.md",
+    "LICENSE"
+  ]
+}

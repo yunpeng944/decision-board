@@ -1,0 +1,119 @@
+{
+  "id": "frontend-backlog-2026-05",
+  "title": "Frontend Backlog Triage",
+  "subtitle": "样例 · 多 cat / 多 sev / 含自定义扩展字段",
+  "method": "<strong>方法</strong>：把 backlog 条目按类型分类，逐条决定<em>本周做 / 不做 / 延后</em>。<code>sev</code> 字段当优先级用（high = 必做、med = 可做、low = 有空再做）。",
+  "categories": [
+    { "id": 1, "label": "🐛 Bug", "tone": "red" },
+    { "id": 2, "label": "✨ Feature", "tone": "accent" },
+    { "id": 3, "label": "🧹 Tech debt", "tone": "yellow" },
+    { "id": 4, "label": "📦 Chore", "tone": "green" }
+  ],
+  "items": [
+    {
+      "id": "T-01",
+      "cat": 1,
+      "sev": "high",
+      "title": "登录页表单回车键不触发提交",
+      "loc": "src/components/LoginForm.tsx:42-58",
+      "why": "用户在密码输入框按 Enter 时仅 blur，不提交表单。",
+      "proposal": "把 form 上的 <code>onSubmit</code> 改成不依赖按钮 click；删掉密码输入框上 <code>onKeyDown</code> 里的 e.preventDefault()。",
+      "effort": "small",
+      "tags": ["a11y", "frontend"]
+    },
+    {
+      "id": "T-02",
+      "cat": 1,
+      "sev": "med",
+      "title": "Safari 上 sticky header 闪烁",
+      "loc": "src/layouts/AppShell.tsx:14-30",
+      "why": "Safari 对 <code>position: sticky</code> + transform 父级有渲染 bug。",
+      "proposal": "去掉父容器上的 <code>transform: translateZ(0)</code>；改用 <code>will-change: transform</code>。",
+      "tags": ["browser-compat", "frontend"]
+    },
+    {
+      "id": "T-03",
+      "cat": 2,
+      "sev": "high",
+      "title": "Dashboard 加深色模式切换",
+      "loc": "src/pages/Dashboard.tsx",
+      "why": "QA 调研显示 60% 用户期望系统跟随主题。",
+      "proposal": "用 <code>prefers-color-scheme</code> + 本地 toggle 覆盖；CSS 变量已就位。",
+      "effort": "medium",
+      "tags": ["frontend", "ux"]
+    },
+    {
+      "id": "T-04",
+      "cat": 2,
+      "sev": "med",
+      "title": "搜索框支持模糊匹配",
+      "why": "目前仅做前缀匹配；用户经常搜不到中间词。",
+      "proposal": "接入 <code>fuse.js</code>，threshold 0.3。",
+      "dependsOn": ["T-03"],
+      "effort": "small",
+      "tags": ["frontend", "search"]
+    },
+    {
+      "id": "T-05",
+      "cat": 3,
+      "sev": "high",
+      "title": "拆掉 jQuery 残留",
+      "loc": "src/legacy/*.js",
+      "why": "10 个文件仍引用 jQuery。打包多 30KB。",
+      "proposal": "替换为原生 DOM API；删除 <code>jquery</code> 依赖。",
+      "effort": "large",
+      "tags": ["tech-debt", "perf"]
+    },
+    {
+      "id": "T-06",
+      "cat": 3,
+      "sev": "med",
+      "title": "测试覆盖率从 56% 提到 70%",
+      "why": "新人 PR 经常漏写组件测试。",
+      "proposal": "CI 加 coverage 阈值；补 LoginForm / Dashboard / SearchBox 三个组件测试。",
+      "dependsOn": ["T-01", "T-03"],
+      "tags": ["tech-debt", "qa"]
+    },
+    {
+      "id": "T-07",
+      "cat": 3,
+      "sev": "low",
+      "title": "迁移 React 18 → 19",
+      "why": "React 18 即将进入 LTS 维护期。",
+      "proposal": "升级 react / react-dom；跑 codemod；逐页面回归。",
+      "effort": "large",
+      "tags": ["tech-debt", "upgrade"]
+    },
+    {
+      "id": "T-08",
+      "cat": 4,
+      "sev": "med",
+      "title": "更新 README 的 setup 步骤",
+      "loc": "README.md:1-50",
+      "why": "新人按 README 装机至少要花一倍时间。",
+      "proposal": "增加 Node 版本说明、pnpm install 步骤、常见问题 FAQ。",
+      "effort": "small",
+      "tags": ["docs", "chore"]
+    },
+    {
+      "id": "T-09",
+      "cat": 4,
+      "sev": "low",
+      "title": "把 ESLint 升到 v9",
+      "why": "v8 的 flat config 与 v9 不完全兼容；早做早受益。",
+      "proposal": "迁移 .eslintrc.cjs → eslint.config.js；调整 import 插件配置。",
+      "effort": "medium",
+      "tags": ["chore", "tooling"]
+    },
+    {
+      "id": "T-10",
+      "cat": 4,
+      "sev": "low",
+      "title": "Renovate bot 接入",
+      "why": "依赖升级靠手工，常常滞后。",
+      "proposal": "添加 <code>renovate.json</code>；只对 patch 自动 PR。",
+      "effort": "small",
+      "tags": ["chore", "tooling", "ci"]
+    }
+  ]
+}

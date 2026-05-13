@@ -1,0 +1,25 @@
+# Dependencies (zero-dep policy, but future-proof)
+node_modules/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
+
+# Test / generated artifacts
+/tmp-test/
+coverage/
+
+# Local environment
+.env
+.env.local

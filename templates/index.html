@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="decision-board-index@{{GENERATOR_VERSION}}">
+<title>Decision Boards</title>
+<style>
+:root {
+  --bg: #0e1117;
+  --panel: #161b22;
+  --panel-2: #1f242c;
+  --border: #2d333b;
+  --fg: #e6edf3;
+  --muted: #8b949e;
+  --accent: #58a6ff;
+  --red: #f85149;
+  --orange: #d29922;
+  --yellow: #ffd33d;
+  --green: #3fb950;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.55; }
+.container { max-width: 1100px; margin: 0 auto; padding: 28px 24px 80px; }
+h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: 0.5px; }
+.subtitle { color: var(--muted); font-size: 13px; margin-bottom: 28px; }
+.boards { display: flex; flex-direction: column; gap: 10px; }
+.board-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; }
+.board-card:hover { border-color: var(--accent); }
+.bc-title { font-size: 15px; font-weight: 600; }
+.bc-title a { color: var(--fg); text-decoration: none; }
+.bc-title a:hover { color: var(--accent); }
+.bc-meta { color: var(--muted); font-size: 11px; font-family: ui-monospace, "JetBrains Mono", monospace; }
+.bc-counts { display: flex; gap: 10px; align-items: center; font-size: 12px; }
+.bc-counts .pill { padding: 2px 8px; border-radius: 999px; font-weight: 600; background: var(--panel-2); border: 1px solid var(--border); }
+.bc-counts .pill.t { color: var(--muted); }
+.bc-counts .pill.a { color: var(--green); border-color: rgba(63,185,80,0.40); }
+.bc-counts .pill.r { color: var(--red); border-color: rgba(248,81,73,0.40); }
+.bc-counts .pill.d { color: var(--orange); border-color: rgba(210,153,34,0.40); }
+.bc-counts .pill.done { background: var(--green); color: #0d1117; border-color: var(--green); }
+.bc-counts .pill.blocked { color: var(--red); background: rgba(248,81,73,0.18); border-color: rgba(248,81,73,0.55); }
+.bc-counts .pill.partial { color: var(--yellow); background: rgba(255,211,61,0.16); border-color: rgba(255,211,61,0.45); }
+.bc-counts .pill.failed { background: var(--red); color: #0d1117; border-color: var(--red); }
+.bc-path { color: var(--muted); font-size: 11px; font-family: ui-monospace, "JetBrains Mono", monospace; grid-column: 1 / -1; padding-top: 6px; border-top: 1px dashed var(--border); }
+.empty { color: var(--muted); padding: 40px 0; text-align: center; font-size: 14px; }
+.footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; font-family: ui-monospace, "JetBrains Mono", monospace; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Decision Boards</h1>
+  <div class="subtitle" id="subtitle"></div>
+  <div class="boards" id="boards"></div>
+  <div class="footer" id="footer"></div>
+</div>
+
+<script type="application/json" id="index-data">
+{{INDEX_DATA}}
+</script>
+
+<script>
+const data = JSON.parse(document.getElementById('index-data').textContent);
+const boards = data.boards || [];
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, (c) =>
+    c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&quot;');
+}
+
+document.getElementById('subtitle').textContent =
+  boards.length + ' board' + (boards.length === 1 ? '' : 's') +
+  ' · generated at ' + (data.generatedAt || '');
+
+const wrap = document.getElementById('boards');
+if (boards.length === 0) {
+  wrap.innerHTML = '<div class="empty">没有 board。先用 <code>render.mjs --items &lt;path&gt;</code> 生成几个，再 rerun 本脚本。</div>';
+} else {
+  wrap.innerHTML = boards.map((b) => {
+    const c = b.counts || {};
+    const pills = [];
+    pills.push('<span class="pill t">' + (c.total || 0) + ' items</span>');
+    if (c.accept > 0)  pills.push('<span class="pill a">✓ ' + c.accept + '</span>');
+    if (c.reject > 0)  pills.push('<span class="pill r">✗ ' + c.reject + '</span>');
+    if (c.done   > 0)  pills.push('<span class="pill done">✅ ' + c.done + '</span>');
+    if (c.blocked> 0)  pills.push('<span class="pill blocked">⛔ ' + c.blocked + '</span>');
+    if (c.partial> 0)  pills.push('<span class="pill partial">⏸ ' + c.partial + '</span>');
+    if (c.failed > 0)  pills.push('<span class="pill failed">❌ ' + c.failed + '</span>');
+    const href = 'file://' + b.path;
+    return [
+      '<div class="board-card">',
+        '<div>',
+          '<div class="bc-title"><a href="' + escapeHtml(href) + '">' + b.title + '</a></div>',
+          '<div class="bc-meta">slug: ' + escapeHtml(b.slug) + (b.renderedAt ? ' · rendered ' + escapeHtml(b.renderedAt) : '') + '</div>',
+        '</div>',
+        '<div class="bc-counts">' + pills.join('') + '</div>',
+        '<div class="bc-path">' + escapeHtml(b.path) + '</div>',
+      '</div>'
+    ].join('');
+  }).join('');
+}
+
+document.getElementById('footer').textContent =
+  'decision-board-index@' + (data.generatorVersion || '?');
+</script>
+</body>
+</html>

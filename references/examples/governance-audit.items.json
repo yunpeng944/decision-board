@@ -1,0 +1,71 @@
+{
+  "id": "agents-md-governance-2026-05",
+  "title": "AGENTS.md 治理审计",
+  "subtitle": "脱敏样本 · 来自真实 2026-05-11 审计",
+  "method": "<strong>方法</strong>：1) 读 AGENTS.md 及全部 docs 子文档；2) 跑引用检查脚本；3) 对照 agents.md 开放规范 / Anthropic Claude Code best practices / HumanLayer CLAUDE.md 实践指南。每条 finding 含位置、依据、建议。",
+  "categories": [
+    { "id": 1, "label": "① 确定冗余必须删", "tone": "red" },
+    { "id": 2, "label": "② 无法证有用", "tone": "orange" },
+    { "id": 3, "label": "③ 不够先进", "tone": "purple" },
+    { "id": 4, "label": "④ 应外链", "tone": "green" }
+  ],
+  "items": [
+    {
+      "id": "R-01",
+      "cat": 1,
+      "sev": "high",
+      "title": "「做契约变更」五步流程与 governance.md 的 checklist 重复",
+      "loc": "AGENTS.md:58-64  ⇄  docs/agents-governance.md:61-74",
+      "why": "两份重叠 80%，且 governance.md 已在 AGENTS.md 中被明确引用为「详细 checklist」。",
+      "proposal": "AGENTS.md 只保留触发条件，把流程整段删掉，链接到 governance.md。",
+      "cite": ["agents.md 规范：避免冗余重复"]
+    },
+    {
+      "id": "U-01",
+      "cat": 2,
+      "sev": "med",
+      "title": "「项目目标」写成宣传语，agent 拿不到可执行动作",
+      "loc": "AGENTS.md:5-9",
+      "why": "「接住任何任务、搞定所有意外、交付完整结果的本地 AI 助手」—— 不满足 governance.md 第 48 行自家定的「不能列出真实违规场景就别加」标准。",
+      "proposal": "补一句它如何影响实际决策，或者直接删除。",
+      "cite": ["agents-governance.md:48"]
+    },
+    {
+      "id": "M-01",
+      "cat": 3,
+      "sev": "high",
+      "title": "缺 hook vs rule 边界声明",
+      "loc": "AGENTS.md 整体",
+      "why": "Anthropic 官方：CLAUDE.md is advisory ~80%；hooks are 100% deterministic。当前规则里多条适合改 hook。",
+      "proposal": "加一节『硬约束 vs 守则』并把可强制项迁 hook。",
+      "cite": ["code.claude.com best-practices"]
+    },
+    {
+      "id": "E-01",
+      "cat": 4,
+      "sev": "med",
+      "title": "TDD 红绿重构反复出现但每次都简述",
+      "loc": "AGENTS.md:20 + docs/development.md:7-28 + docs/agent-friendly-design.md:67-70",
+      "why": "Kent Beck 经典定义，3 处复述无项目特定延伸。",
+      "proposal": "集中到 development.md 一处 + 链接 Wikipedia TDD 与 Martin Fowler 文章。",
+      "cite": ["HumanLayer: pointers to copies"]
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://agents.md/",
+      "label": "agents.md 官方规范",
+      "note": "Linux Foundation / Agentic AI Foundation 维护"
+    },
+    {
+      "url": "https://www.humanlayer.dev/blog/writing-a-good-claude-md",
+      "label": "HumanLayer · Writing a good CLAUDE.md",
+      "note": "<300 lines best, hooks for deterministic"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/best-practices",
+      "label": "Anthropic Claude Code Best Practices",
+      "note": "advisory vs deterministic"
+    }
+  ]
+}

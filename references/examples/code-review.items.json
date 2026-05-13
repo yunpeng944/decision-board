@@ -1,0 +1,57 @@
+{
+  "id": "pr-2410-review",
+  "title": "PR #2410 Code Review",
+  "subtitle": "新 SQLite session 索引 · 评审基线 main@a4f2d3c",
+  "method": "<strong>评审方法</strong>：3 位 reviewer 各自标注 → 合并去重 → 按严重度排序。本评审仅评 PR 内 diff，未追究历史代码。",
+  "categories": [
+    { "id": 1, "label": "必改（blocker）", "tone": "red" },
+    { "id": 2, "label": "建议改", "tone": "orange" },
+    { "id": 3, "label": "可选优化", "tone": "purple" }
+  ],
+  "items": [
+    {
+      "id": "B-01",
+      "cat": 1,
+      "sev": "high",
+      "title": "SQL 查询拼接，存在注入风险",
+      "loc": "src/gateway/persistence/session-index.ts:42-48",
+      "why": "queryUserSessions 直接把 <code>userId</code> 字符串拼进 SQL 文本，且 <code>userId</code> 来自客户端 Bearer 解析。",
+      "proposal": "改用 better-sqlite3 的 <code>prepare(...).all(userId)</code> 形式，参数化绑定。",
+      "cite": ["OWASP A03:2021 - Injection", "CWE-89"]
+    },
+    {
+      "id": "B-02",
+      "cat": 1,
+      "sev": "high",
+      "title": "缺少索引导致 N+1 查询",
+      "loc": "src/gateway/persistence/session-index.ts:120-145",
+      "why": "对每个 session 循环 SELECT 一次 messages，1000 session 触发 1000 query。",
+      "proposal": "改成单次 SELECT + GROUP BY 聚合；或为 <code>session_id</code> 加索引并预读。"
+    },
+    {
+      "id": "S-01",
+      "cat": 2,
+      "sev": "med",
+      "title": "导出类型与 schema 重复定义",
+      "loc": "src/gateway/persistence/session-index.ts:18-32",
+      "why": "<code>SessionRecord</code> 接口与同目录 schema 文件的 Zod schema 各自定义一遍字段，未来漂移风险。",
+      "proposal": "改用 <code>z.infer&lt;typeof SessionRecordSchema&gt;</code> 推导，单一真源。"
+    },
+    {
+      "id": "O-01",
+      "cat": 3,
+      "sev": "low",
+      "title": "可考虑批量插入接口",
+      "loc": "src/gateway/persistence/session-index.ts:200-215",
+      "why": "appendMessage 当前逐条 INSERT，importer 场景下 throughput 受限。",
+      "proposal": "可选：加 appendMessages(batch[]) 走 transaction，配合 prepared statement。"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://owasp.org/Top10/A03_2021-Injection/",
+      "label": "OWASP A03:2021 Injection",
+      "note": "B-01 引用"
+    }
+  ]
+}

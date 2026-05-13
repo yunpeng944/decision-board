@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="decision-board@{{GENERATOR_VERSION}}">
+{{AUTO_RELOAD_META}}
+<title>decision-board</title>
+<style>
+:root {
+  --bg: #0e1117;
+  --panel: #161b22;
+  --panel-2: #1f242c;
+  --border: #2d333b;
+  --fg: #e6edf3;
+  --muted: #8b949e;
+  --accent: #58a6ff;
+  --red: #f85149;
+  --orange: #d29922;
+  --yellow: #ffd33d;
+  --green: #3fb950;
+  --purple: #a371f7;
+  --code-bg: #0d1117;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.55; }
+.container { max-width: 1100px; margin: 0 auto; padding: 28px 24px 80px; }
+h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: 0.5px; }
+.subtitle { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+.subtitle a { color: var(--accent); text-decoration: none; }
+.method-note { background: var(--panel-2); border-left: 3px solid var(--accent); padding: 10px 14px; margin-bottom: 18px; font-size: 12px; color: var(--muted); border-radius: 0 6px 6px 0; }
+.method-note strong { color: var(--fg); }
+.method-note:empty { display: none; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 28px; }
+.stat { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.stat .num { font-size: 28px; font-weight: 700; }
+.stat .label { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.stat[data-tone="red"] .num { color: var(--red); }
+.stat[data-tone="orange"] .num { color: var(--orange); }
+.stat[data-tone="yellow"] .num { color: var(--yellow); }
+.stat[data-tone="green"] .num { color: var(--green); }
+.stat[data-tone="purple"] .num { color: var(--purple); }
+.stat[data-tone="accent"] .num { color: var(--accent); }
+.tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+.tab { background: var(--panel); border: 1px solid var(--border); color: var(--fg); padding: 8px 14px; border-radius: 999px; cursor: pointer; font-size: 13px; transition: all .15s; font-family: inherit; }
+.tab:hover { background: var(--panel-2); }
+.tab.active { background: var(--accent); color: #0d1117; border-color: var(--accent); font-weight: 600; }
+.filter { width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; color: var(--fg); padding: 10px 14px; font-size: 13px; margin-bottom: 14px; outline: none; }
+.filter:focus { border-color: var(--accent); }
+.toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+.expand-btn { background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-family: inherit; }
+.expand-btn:hover { color: var(--fg); }
+.finding { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+.finding-head { padding: 12px 16px; cursor: pointer; user-select: none; }
+.finding-head:hover { background: var(--panel-2); }
+.finding-head-row { display: flex; align-items: center; gap: 10px; }
+.outcome-preview { margin-top: 10px; padding: 10px 14px; border-radius: 10px; background: linear-gradient(135deg, rgba(63,185,80,0.10), rgba(63,185,80,0.02) 60%, transparent); border: 1px solid rgba(63,185,80,0.30); box-shadow: 0 2px 8px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.04); font-size: 13px; color: #c9d1d9; line-height: 1.5; word-break: break-word; display: flex; align-items: flex-start; gap: 10px; }
+.outcome-preview::before { content: '✅'; font-size: 15px; margin-top: 1px; flex-shrink: 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3)); }
+.outcome-preview.oc-blocked { background: linear-gradient(135deg, rgba(248,81,73,0.12), rgba(248,81,73,0.03) 60%, transparent); border-color: rgba(248,81,73,0.40); }
+.outcome-preview.oc-blocked::before { content: '⛔'; }
+.outcome-preview.oc-partial { background: linear-gradient(135deg, rgba(255,211,61,0.12), rgba(255,211,61,0.03) 60%, transparent); border-color: rgba(255,211,61,0.40); }
+.outcome-preview.oc-partial::before { content: '⏸'; }
+.outcome-preview.oc-failed { background: linear-gradient(135deg, rgba(248,81,73,0.18), rgba(248,81,73,0.06) 60%, transparent); border-color: rgba(248,81,73,0.55); }
+.outcome-preview.oc-failed::before { content: '❌'; }
+.outcome-preview .summary { flex: 1; }
+.outcome-preview .time { color: var(--muted); font-family: ui-monospace, "JetBrains Mono", monospace; font-size: 11px; cursor: help; white-space: nowrap; padding-left: 10px; flex-shrink: 0; align-self: flex-start; padding-top: 2px; }
+.finding-id { color: var(--muted); font-family: ui-monospace, "JetBrains Mono", monospace; font-size: 12px; min-width: 50px; }
+.finding-title { flex: 1; font-size: 14px; font-weight: 500; }
+.badge { font-size: 10px; padding: 2px 8px; border-radius: 999px; font-weight: 600; letter-spacing: 0.3px; }
+.badge.high { background: rgba(248,81,73,0.15); color: var(--red); }
+.badge.med { background: rgba(210,153,34,0.18); color: var(--orange); }
+.badge.low { background: rgba(139,148,158,0.15); color: var(--muted); }
+.chev { color: var(--muted); transition: transform .15s; }
+.finding.open .chev { transform: rotate(90deg); }
+.finding-body { display: none; padding: 4px 16px 18px; border-top: 1px solid var(--border); background: var(--code-bg); }
+.finding.open .finding-body { display: block; }
+.field { margin-top: 12px; }
+.field-label { color: var(--accent); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; font-weight: 600; }
+.field-content { font-size: 13px; color: var(--fg); }
+.field-content code { background: var(--panel-2); padding: 1px 6px; border-radius: 4px; font-size: 12px; font-family: ui-monospace, "JetBrains Mono", monospace; }
+.field-content a { color: var(--accent); text-decoration: none; }
+.field-content a:hover { text-decoration: underline; }
+.field-content ul { margin: 4px 0 0 16px; padding: 0; }
+.cite { display: inline-block; background: rgba(88,166,255,0.10); color: var(--accent); padding: 2px 8px; border-radius: 4px; font-size: 11px; margin-right: 4px; margin-top: 4px; }
+.location { color: var(--muted); font-family: ui-monospace, "JetBrains Mono", monospace; font-size: 11px; }
+.snippet-btn { background: var(--panel-2); border: 1px solid var(--border); color: var(--accent); padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 11px; margin-top: 6px; font-family: inherit; }
+.snippet-btn:hover { background: rgba(88,166,255,0.08); }
+.snippet-btn .arrow { display: inline-block; transition: transform .15s; }
+.snippet-btn.open .arrow { transform: rotate(90deg); }
+.snippets-wrap { display: none; margin-top: 8px; }
+.snippets-wrap.open { display: block; }
+.snippet { background: #010409; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
+.snippet-head { background: var(--panel-2); padding: 6px 12px; font-family: ui-monospace, "JetBrains Mono", monospace; font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--border); }
+.snippet-head .filepath { color: var(--accent); }
+.snippet-body { padding: 8px 0; font-family: ui-monospace, "JetBrains Mono", monospace; font-size: 12px; overflow-x: auto; }
+.snippet-line { display: flex; padding: 0 14px; line-height: 1.5; }
+.snippet-line:hover { background: rgba(255,255,255,0.02); }
+.snippet-line .ln { display: inline-block; width: 38px; min-width: 38px; color: var(--muted); text-align: right; padding-right: 10px; user-select: none; opacity: 0.6; }
+.snippet-line .lc { color: var(--fg); white-space: pre-wrap; word-break: break-word; }
+.decision-panel { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 12px; }
+.decision-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.decision-row .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-right: 4px; }
+.decision-opt { display: inline-flex; align-items: center; gap: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; user-select: none; transition: all .12s; }
+.decision-opt:hover { background: #2a313a; }
+.decision-opt input { margin: 0; cursor: pointer; accent-color: var(--accent); }
+.decision-opt.sel-accept { background: rgba(63,185,80,0.18); border-color: var(--green); color: var(--green); }
+.decision-opt.sel-reject { background: rgba(248,81,73,0.15); border-color: var(--red); color: var(--red); }
+.decision-opt.sel-pending { background: rgba(139,148,158,0.18); border-color: var(--muted); color: var(--fg); }
+.decision-notes { width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; color: var(--fg); padding: 6px 10px; font-size: 12px; font-family: inherit; margin-top: 8px; resize: vertical; min-height: 32px; outline: none; }
+.decision-notes:focus { border-color: var(--accent); }
+.status-badge { font-size: 10px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+.status-badge.s-accept { background: rgba(63,185,80,0.18); color: var(--green); }
+.status-badge.s-reject { background: rgba(248,81,73,0.15); color: var(--red); }
+.status-badge.s-done { background: var(--green); color: #0d1117; }
+.status-badge.s-blocked { background: rgba(248,81,73,0.22); color: var(--red); }
+.status-badge.s-partial { background: rgba(255,211,61,0.20); color: var(--yellow); }
+.status-badge.s-failed { background: var(--red); color: #0d1117; }
+.agentnotes-badge { font-size: 12px; padding: 2px 6px; border-radius: 999px; background: rgba(255,211,61,0.20); color: var(--yellow); cursor: help; line-height: 1; }
+.agent-notes-block { margin-top: 10px; padding: 8px 12px; background: rgba(255,211,61,0.08); border-left: 3px solid var(--yellow); border-radius: 6px; }
+.agent-notes-label { color: var(--yellow); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; margin-bottom: 6px; }
+.agent-notes-content { font-size: 13px; color: var(--fg); word-break: break-word; }
+.agent-notes-content p { margin: 0.4em 0; }
+.agent-notes-content p:first-child { margin-top: 0; }
+.agent-notes-content p:last-child { margin-bottom: 0; }
+.agent-notes-content ul, .agent-notes-content ol { margin: 0.4em 0; padding-left: 1.4em; }
+.agent-notes-content li { margin: 0.15em 0; }
+.agent-notes-content code { background: var(--panel-2); padding: 1px 6px; border-radius: 4px; font-size: 12px; font-family: ui-monospace, "JetBrains Mono", monospace; }
+.agent-notes-content pre { background: var(--code-bg); padding: 8px 12px; border-radius: 6px; overflow-x: auto; margin: 0.5em 0; font-size: 12px; font-family: ui-monospace, "JetBrains Mono", monospace; }
+.agent-notes-content pre code { background: transparent; padding: 0; }
+.agent-notes-content a { color: var(--accent); text-decoration: none; }
+.agent-notes-content a:hover { text-decoration: underline; }
+.agent-notes-content strong, .agent-notes-content b { color: var(--fg); font-weight: 600; }
+.agent-notes-content.collapsed { max-height: 96px; overflow: hidden; position: relative; }
+.agent-notes-content.collapsed::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 32px; background: linear-gradient(to bottom, rgba(255,211,61,0) 0%, rgba(255,211,61,0.08) 100%); pointer-events: none; }
+.agent-notes-collapse-btn { background: var(--panel-2); border: 1px solid var(--border); color: var(--yellow); padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 11px; margin-top: 6px; font-family: inherit; }
+.agent-notes-collapse-btn:hover { background: rgba(255,211,61,0.10); }
+.agent-notes-collapse-btn .arrow { display: inline-block; transition: transform .15s; }
+.agent-notes-collapse-btn.open .arrow { transform: rotate(90deg); }
+.agent-notes-collapse-btn .label-collapse { display: none; }
+.agent-notes-collapse-btn.open .label-expand { display: none; }
+.agent-notes-collapse-btn.open .label-collapse { display: inline; }
+.outcome-panel { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.outcome-panel .outcome-meta { font-size: 11px; color: var(--muted); font-family: ui-monospace, "JetBrains Mono", monospace; margin-bottom: 8px; }
+.extensions { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); font-size: 12px; }
+.extensions dt { color: var(--muted); font-family: ui-monospace, "JetBrains Mono", monospace; }
+.extensions dd { margin: 0; color: var(--fg); word-break: break-word; }
+.diff-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 3px 10px; border-radius: 4px; cursor: pointer; font-size: 11px; font-family: inherit; }
+.diff-btn:hover { background: var(--panel-2); color: var(--fg); border-color: var(--muted); }
+.diff-btn .arrow { display: inline-block; transition: transform .15s; }
+.diff-btn.open .arrow { transform: rotate(90deg); }
+.diff-wrap { display: none; margin-top: 10px; }
+.diff-wrap.open { display: block; }
+.diff-block { background: #010409; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.diff-block .diff-head { background: var(--panel-2); padding: 6px 12px; font-family: ui-monospace, "JetBrains Mono", monospace; font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--border); }
+.diff-body { padding: 6px 0; font-family: ui-monospace, "JetBrains Mono", monospace; font-size: 12px; overflow-x: auto; line-height: 1.5; }
+.diff-line { padding: 0 14px; white-space: pre-wrap; word-break: break-word; }
+.diff-line.add { background: rgba(63,185,80,0.10); color: #7ee787; }
+.diff-line.del { background: rgba(248,81,73,0.10); color: #ff7b72; }
+.diff-line.hunk { color: var(--accent); background: rgba(88,166,255,0.05); }
+.diff-line.meta { color: var(--muted); }
+.persist-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; row-gap: 8px; }
+.persist-bar .pb-label { color: var(--muted); font-size: 12px; margin-right: 4px; white-space: nowrap; }
+.persist-bar .pb-btn { background: var(--panel-2); border: 1px solid var(--border); color: var(--fg); padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 11.5px; font-family: inherit; white-space: nowrap; }
+.persist-bar .pb-btn:hover { background: #2a313a; }
+.persist-bar .pb-btn.primary { background: var(--accent); color: #0d1117; border-color: var(--accent); font-weight: 600; }
+.persist-bar .pb-btn.danger { color: var(--red); border-color: rgba(248,81,73,0.4); }
+.persist-bar .pb-sep { display: inline-block; width: 1px; height: 18px; background: var(--border); margin: 0 2px; opacity: 0.6; }
+/* stats break to a new line so the button row never feels cramped */
+.persist-bar .pb-stats { flex-basis: 100%; margin-top: 2px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 11px; color: var(--muted); font-family: ui-monospace, "JetBrains Mono", monospace; }
+.persist-bar .pb-stats:empty { display: none; border-top: none; padding-top: 0; margin-top: 0; }
+.persist-bar .pb-toast { display: none; color: var(--green); font-size: 11px; margin-left: auto; }
+.persist-bar .pb-toast.show { display: inline; }
+.memory-hint { color: var(--muted); font-size: 11px; margin-top: -8px; margin-bottom: 12px; padding: 0 4px; line-height: 1.4; }
+.memory-hint strong { color: var(--orange); }
+.dump-wrap { display: none; margin-bottom: 12px; }
+.dump-wrap.show { display: block; }
+.dump-wrap textarea { width: 100%; min-height: 220px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; color: var(--fg); padding: 10px; font-family: ui-monospace, "JetBrains Mono", monospace; font-size: 12px; outline: none; resize: vertical; }
+.dump-wrap .dump-hint { color: var(--muted); font-size: 11px; margin-bottom: 6px; }
+.modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: center; justify-content: center; }
+.modal-bg.show { display: flex; }
+.modal { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px; width: min(560px, 90vw); }
+.modal h3 { margin: 0 0 8px; font-size: 16px; }
+.modal p { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
+.modal textarea { width: 100%; min-height: 180px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; color: var(--fg); padding: 10px; font-family: ui-monospace, "JetBrains Mono", monospace; font-size: 12px; outline: none; resize: vertical; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.empty { color: var(--muted); padding: 30px 0; text-align: center; font-size: 13px; }
+/* outcomes-section deprecated — section 始终为空 (marker 保留作 outcomes-only mode patch 点), 信息已在 persist-bar + item header + outcome-panel 三处呈现。:empty 隐藏让零占位。 */
+.outcomes-section:empty { display: none; }
+.footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+.footer h3 { color: var(--fg); margin-bottom: 8px; font-size: 14px; }
+.footer ul { padding-left: 18px; }
+.footer li { margin-bottom: 4px; }
+.footer a { color: var(--accent); text-decoration: none; }
+.footer:empty { display: none; }
+@media (max-width: 640px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .container { padding: 18px 14px 60px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1 id="board-title">decision-board</h1>
+  <div class="subtitle" id="board-subtitle"></div>
+  <div class="method-note" id="board-method"></div>
+
+  <div class="stats" id="board-stats"></div>
+  <div class="tabs" id="board-tabs"></div>
+
+  <input class="filter" id="filter" placeholder="筛选标题 / 位置 / 关键词…">
+
+  <div class="toolbar">
+    <button class="expand-btn" id="expand-all" type="button">全部展开</button>
+    <button class="expand-btn" id="collapse-all" type="button">全部折叠</button>
+    <span style="color: var(--muted); font-size: 12px; margin-left: auto;" id="visible-count"></span>
+  </div>
+
+  <div class="persist-bar">
+    <span class="pb-label">我的决定</span>
+    <button class="pb-btn dump-decisions-btn" id="btn-dump" type="button" title="展开 decisions JSON 预览（Ctrl+A 全选，Ctrl+C 手工复制）">展开 JSON</button>
+    <button class="pb-btn" id="btn-dump-prompt" type="button" title="展开「🤖 复制为 prompt」的完整内容预览（含 shell heredoc + 实施 protocol；可手工复制审阅）">展开 prompt</button>
+    <span class="pb-sep" aria-hidden="true"></span>
+    <button class="pb-btn primary" id="btn-copy-prompt" type="button" title="复制可执行的 prompt（Step 1 shell heredoc 把决定写到 decisions.json，Step 2+ 是实施 protocol；paste 给 Claude Code / Codex CLI / terminal 都生效）">🤖 复制为 prompt</button>
+    <span class="pb-sep" aria-hidden="true"></span>
+    <button class="pb-btn danger" id="btn-reset" type="button" title="重置到磁盘版本（清空所有未保存的修改，回到 decisions.json 的状态）">✗ 重置</button>
+    <span class="pb-toast" id="pb-toast">已保存</span>
+    <span class="pb-stats" id="pb-stats"></span>
+  </div>
+
+  <div class="memory-hint"><strong>⚠️ 勾选只在浏览器内存中</strong> — 关闭前点「🤖 复制为 prompt」让 agent 把决定写到 <code>decisions.json</code>；否则修改会丢失。</div>
+
+  <div class="dump-wrap" id="dump-wrap">
+    <div class="dump-hint">Ctrl+A 全选，Ctrl+C 复制。decisions 来自当前内存状态（条目卡片的「你的决定」面板）。想让 agent 自动落盘 + 实施，用上方「🤖 复制为 prompt」更直接。</div>
+    <textarea readonly id="dump-text" aria-label="decisions JSON"></textarea>
+  </div>
+
+  <div class="dump-wrap" id="dump-prompt-wrap">
+    <div class="dump-hint">Ctrl+A 全选，Ctrl+C 复制；或直接点「🤖 复制为 prompt」一键复制。这是把 decisions 落盘到磁盘 + 实施 protocol 的完整 prompt，agent 收到后用 Bash 工具机械执行。</div>
+    <textarea readonly id="dump-prompt-text" aria-label="复制为 prompt 完整内容"></textarea>
+  </div>
+
+  <div id="content"></div>
+
+  <!-- DECISION_BOARD_OUTCOMES_START -->
+  <section class="outcomes-section" id="outcomes-section"></section>
+  <!-- DECISION_BOARD_OUTCOMES_END -->
+
+  <div class="footer" id="board-footer"></div>
+</div>
+
+<script type="application/json" id="board-data">
+{{BOARD_DATA}}
+</script>
+
+<script>
+const boardData = JSON.parse(document.getElementById('board-data').textContent);
+const items = boardData.items || [];
+const categories = boardData.categories || [];
+let currentCat = categories.length > 0 ? categories[0].id : 1;
+
+const content = document.getElementById('content');
+const filterInput = document.getElementById('filter');
+const visibleCount = document.getElementById('visible-count');
+
+// disk decisions = 权威（来自 decisions.json，render 时注入）；内存 decisions = 当前编辑状态。
+// 没有 localStorage——浏览器是一次性 UI；勾选只在内存，关闭/刷新前请「🤖 复制为 prompt」保存。
+const diskDecisions = boardData.__diskDecisions || {};
+let decisions = JSON.parse(JSON.stringify(diskDecisions));   // structuredClone 等价（兼容老浏览器）
+let dirty = false;
+
+function normalizeDecisions(d) {
+  // 把 decisions 规范化为可比较形式：去掉空 notes/pending、按 key 排序
+  const out = {};
+  for (const id of Object.keys(d).sort()) {
+    const v = d[id];
+    if (!v) continue;
+    const status = v.status || 'pending';
+    const notes = (v.notes || '').trim();
+    const agentNotes = (v.agentNotes || '').trim();
+    if (status === 'pending' && !notes && !agentNotes) continue;
+    out[id] = { status, notes, agentNotes };
+  }
+  return out;
+}
+function isInSyncWithDisk() {
+  return JSON.stringify(normalizeDecisions(decisions)) === JSON.stringify(normalizeDecisions(diskDecisions));
+}
+function getDecision(id) {
+  return decisions[id] || { status: 'pending', notes: '', agentNotes: '' };
+}
+function setDecision(id, patch) {
+  const next = Object.assign({}, getDecision(id), patch);
+  const hasAgentNotes = next.agentNotes && next.agentNotes.trim();
+  if (next.status === 'pending' && !next.notes && !hasAgentNotes) {
+    delete decisions[id];
+  } else {
+    decisions[id] = next;
+  }
+  dirty = !isInSyncWithDisk();
+  refreshStats();
+  refreshDumpIfOpen();
+}
+function markCopied() {
+  // 用户已点过「🤖 复制为 prompt」（决定已带走），清 dirty。
+  dirty = false;
+}
+window.addEventListener('beforeunload', (e) => {
+  if (!dirty) return;
+  e.preventDefault();
+  e.returnValue = '有未复制的修改，关闭前请点「🤖 复制为 prompt」保存到磁盘。';
+});
+function flashToast(msg) {
+  const t = document.getElementById('pb-toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1500);
+}
+function refreshStats() {
+  const counts = { accept: 0, reject: 0, done: 0, blocked: 0, partial: 0, failed: 0 };
+  items.forEach((f) => {
+    const oc = f.outcome;
+    if (oc) {
+      const s = (oc.status || 'done');
+      if (counts[s] !== undefined) counts[s]++;
+    }
+    const d = decisions[f.id];
+    if (d && d.status && d.status !== 'pending') {
+      if (counts[d.status] !== undefined) counts[d.status]++;
+    }
+  });
+  // Decision counts — hide zeros to keep the bar uncluttered
+  const decParts = [];
+  if (counts.accept > 0) decParts.push('<span style="color:var(--green)">✓ 采纳 ' + counts.accept + '</span>');
+  if (counts.reject > 0) decParts.push('<span style="color:var(--red)">✗ 拒绝 ' + counts.reject + '</span>');
+  // Outcome counts — only show non-zero buckets
+  const ocParts = [];
+  if (counts.done > 0)    ocParts.push('<span style="color:var(--green);font-weight:600">✅ ' + counts.done + '</span>');
+  if (counts.blocked > 0) ocParts.push('<span style="color:var(--red);font-weight:600">⛔ ' + counts.blocked + '</span>');
+  if (counts.partial > 0) ocParts.push('<span style="color:var(--yellow);font-weight:600">⏸ ' + counts.partial + '</span>');
+  if (counts.failed > 0)  ocParts.push('<span style="color:var(--red);font-weight:600">❌ ' + counts.failed + '</span>');
+  const segments = [];
+  if (decParts.length > 0) segments.push(decParts.join('　'));
+  if (ocParts.length > 0) segments.push('★ 实施反馈：' + ocParts.join(' '));
+  document.getElementById('pb-stats').innerHTML = segments.join('　·　');
+}
+function statusLabel(s) {
+  return ({ accept: '已采纳', reject: '已拒绝', pending: '待定' }[s] || '');
+}
+const OUTCOME_META = {
+  done:    { title: '★ 已实施',         badge: '✅ 已实施' },
+  blocked: { title: '⛔ 已回滚 / 受阻',  badge: '⛔ 已回滚' },
+  partial: { title: '⏸ 部分完成',        badge: '⏸ 部分完成' },
+  failed:  { title: '❌ 失败',            badge: '❌ 失败' }
+};
+function formatRelativeTime(iso) {
+  if (!iso) return '';
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return iso;
+  const diff = Date.now() - t;
+  if (diff < 60_000) return '刚刚';
+  const m = Math.floor(diff / 60_000);
+  if (m < 60) return m + ' 分钟前';
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + ' 小时前';
+  const d = Math.floor(h / 24);
+  if (d < 30) return d + ' 天前';
+  return iso.slice(0, 10);
+}
+const KNOWN_FINDING_FIELDS = new Set([
+  'id', 'cat', 'sev', 'title', 'loc', 'why', 'proposal', 'cite',
+  'done', 'outcome', 'snippets'
+]);
+function renderExtValue(v) {
+  if (v === null || v === undefined) return '';
+  if (Array.isArray(v)) return v.map((x) => typeof x === 'object' ? escapeHtml(JSON.stringify(x)) : escapeHtml(x)).join(', ');
+  if (typeof v === 'object') return '<code>' + escapeHtml(JSON.stringify(v)) + '</code>';
+  return escapeHtml(v);
+}
+function renderExtensions(f) {
+  const items = [];
+  for (const k of Object.keys(f)) {
+    if (KNOWN_FINDING_FIELDS.has(k)) continue;
+    items.push('<dt>' + escapeHtml(k) + '</dt><dd>' + renderExtValue(f[k]) + '</dd>');
+  }
+  if (items.length === 0) return '';
+  return '<dl class="extensions">' + items.join('') + '</dl>';
+}
+function badgeText(sev) { return sev === 'high' ? '高' : sev === 'med' ? '中' : '低'; }
+function badgeClass(sev) { return sev === 'high' ? 'high' : sev === 'med' ? 'med' : 'low'; }
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>]/g, (c) =>
+    c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;');
+}
+
+function renderHeader() {
+  document.title = boardData.title || 'decision-board';
+  document.getElementById('board-title').textContent = boardData.title || 'decision-board';
+  document.getElementById('board-subtitle').innerHTML = boardData.subtitle || '';
+  document.getElementById('board-method').innerHTML = boardData.method || '';
+  // Footer
+  const footer = document.getElementById('board-footer');
+  if (boardData.sources && boardData.sources.length > 0) {
+    const items = boardData.sources.map((s) => {
+      const labelHtml = s.url
+        ? '<a href="' + escapeHtml(s.url) + '" target="_blank" rel="noopener">' + escapeHtml(s.label || s.url) + '</a>'
+        : escapeHtml(s.label || '');
+      return '<li>' + labelHtml + (s.note ? ' — ' + s.note : '') + '</li>';
+    }).join('');
+    footer.innerHTML = '<h3>' + escapeHtml(boardData.sourcesTitle || '权威依据') + '</h3><ul>' + items + '</ul>';
+  }
+}
+
+function renderStats() {
+  const wrap = document.getElementById('board-stats');
+  wrap.innerHTML = categories.map((c) => {
+    const count = items.filter((f) => f.cat === c.id).length;
+    return '<div class="stat" data-tone="' + escapeHtml(c.tone || 'accent') + '">' +
+      '<div class="num">' + count + '</div>' +
+      '<div class="label">' + escapeHtml(c.label || ('类别 ' + c.id)) + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function renderTabs() {
+  const wrap = document.getElementById('board-tabs');
+  wrap.innerHTML = categories.map((c) =>
+    '<button class="tab' + (c.id === currentCat ? ' active' : '') + '" data-cat="' + c.id + '" type="button">' +
+      escapeHtml(c.label || ('类别 ' + c.id)) +
+    '</button>'
+  ).join('');
+  wrap.querySelectorAll('.tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      wrap.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentCat = parseInt(btn.dataset.cat, 10);
+      render();
+    });
+  });
+}
+
+function renderDiff(text) {
+  if (!text) return '';
+  const lines = String(text).split('\n');
+  const html = lines.map((ln) => {
+    let cls = 'diff-line';
+    if (/^\+\+\+ |^--- |^diff /.test(ln)) cls += ' meta';
+    else if (/^@@/.test(ln)) cls += ' hunk';
+    else if (/^\+/.test(ln)) cls += ' add';
+    else if (/^-/.test(ln)) cls += ' del';
+    return '<div class="' + cls + '">' + escapeHtml(ln) + '</div>';
+  }).join('');
+  return '<div class="diff-block"><div class="diff-head">unified diff</div><div class="diff-body">' + html + '</div></div>';
+}
+
+function debounce(fn, ms) {
+  let t;
+  return function () {
+    clearTimeout(t);
+    const args = arguments, ctx = this;
+    t = setTimeout(() => fn.apply(ctx, args), ms);
+  };
+}
+
+function render() {
+  const q = filterInput.value.trim().toLowerCase();
+  const visibleItems = items.filter((f) => {
+    if (f.cat !== currentCat) return false;
+    if (q === '') return true;
+    return [f.title, f.loc, f.why, f.proposal, f.id].some((s) => (s || '').toLowerCase().indexOf(q) !== -1);
+  });
+  if (visibleItems.length === 0) {
+    content.innerHTML = '<div class="empty">没有匹配结果</div>';
+    visibleCount.textContent = '0 条';
+    return;
+  }
+  content.innerHTML = visibleItems.map((f) => {
+    const cites = (f.cite || []).map((c) => '<span class="cite">' + escapeHtml(c) + '</span>').join('');
+    const snippets = f.snippets || [];
+    let snippetBlock = '';
+    if (snippets.length > 0) {
+      const totalLines = snippets.reduce((acc, s) => acc + (s.lines ? s.lines.length : 0), 0);
+      const parts = snippets.map((s) => {
+        const head = '<div class="snippet-head"><span class="filepath">' + escapeHtml(s.file) + '</span>:' + s.start + '-' + s.end + '</div>';
+        const body = (s.lines || []).map((ln) =>
+          '<div class="snippet-line"><span class="ln">' + ln.n + '</span><span class="lc">' + escapeHtml(ln.text || '') + '</span></div>'
+        ).join('');
+        return '<div class="snippet">' + head + '<div class="snippet-body">' + body + '</div></div>';
+      }).join('');
+      snippetBlock =
+        '<button class="snippet-btn" type="button"><span class="arrow">▶</span> 查看引用代码（' + snippets.length + ' 段 / ' + totalLines + ' 行）</button>' +
+        '<div class="snippets-wrap">' + parts + '</div>';
+    }
+
+    const d = getDecision(f.id);
+    const options = [
+      { v: 'pending', label: '⏳ 待定' },
+      { v: 'accept',  label: '✓ 采纳' },
+      { v: 'reject',  label: '✗ 拒绝' }
+    ];
+    const optsHtml = options.map((o) => {
+      const sel = d.status === o.v ? ('sel-' + o.v) : '';
+      return '<label class="decision-opt ' + sel + '"><input type="radio" name="dec-' + f.id + '" value="' + o.v + '" ' +
+        (d.status === o.v ? 'checked' : '') + ' data-fid="' + f.id + '"> ' + o.label + '</label>';
+    }).join('');
+    const decisionPanel =
+      '<div class="decision-panel">' +
+        '<div class="decision-row"><span class="label">你的决定</span>' + optsHtml + '</div>' +
+        '<textarea class="decision-notes" placeholder="备注（可选，可补充选项之外的状态或理由）" data-fid="' + f.id + '">' +
+        escapeHtml(d.notes || '') +
+        '</textarea>' +
+      '</div>';
+
+    const agentNotesContent = (d.agentNotes || '').trim();
+    const hasAgentNotes = agentNotesContent.length > 0;
+    // 长内容 (>400 字符或 >5 行) 默认折叠, 复用 .diff-btn / .snippet-btn 范式
+    const agentNotesLong = agentNotesContent.length > 400 || (agentNotesContent.match(/\n/g) || []).length > 5;
+    const agentNotesBadge = hasAgentNotes
+      ? '<span class="agentnotes-badge" title="agent 有回复，展开查看">💬</span>'
+      : '';
+    // agentNotes 是 sanitized HTML 子集 (server-side 已 sanitize), 直接 inline 注入
+    const agentNotesBlock = hasAgentNotes
+      ? '<div class="agent-notes-block">' +
+          '<div class="agent-notes-label">💬 Agent 回复</div>' +
+          '<div class="agent-notes-content' + (agentNotesLong ? ' collapsed' : '') + '">' + d.agentNotes + '</div>' +
+          (agentNotesLong
+            ? '<button class="agent-notes-collapse-btn" type="button">'
+              + '<span class="arrow">▶</span>'
+              + '<span class="label-expand"> 展开全文</span>'
+              + '<span class="label-collapse"> 收起</span>'
+              + '</button>'
+            : '') +
+        '</div>'
+      : '';
+
+    let outcomePanel = '';
+    let headStatusBadge = '';
+    const outcome = f.outcome;
+    if (outcome) {
+      const status = outcome.status || 'done';
+      const meta = OUTCOME_META[status] || { title: '★ ' + status, badge: status };
+      const diffHtml = renderDiff(outcome.diff || '');
+      const hasPanelContent = !!outcome.completedAt || !!diffHtml;
+      outcomePanel = hasPanelContent ? (
+        '<div class="outcome-panel">' +
+          (outcome.completedAt ? '<div class="outcome-meta">完成时间：' + escapeHtml(outcome.completedAt) + (outcome.commit ? '　·　commit ' + escapeHtml(outcome.commit) : '') + '</div>' : '') +
+          (diffHtml ? '<button class="diff-btn" type="button"><span class="arrow">▶</span> 查看 diff</button><div class="diff-wrap">' + diffHtml + '</div>' : '') +
+        '</div>'
+      ) : '';
+      headStatusBadge = '<span class="status-badge s-' + escapeHtml(status) + '">' + escapeHtml(meta.badge) + '</span>';
+    } else if (d.status && d.status !== 'pending') {
+      headStatusBadge = '<span class="status-badge s-' + d.status + '">' + statusLabel(d.status) + '</span>';
+    }
+
+    const outcomePreview = outcome ? (
+      '<div class="outcome-preview oc-' + escapeHtml(outcome.status || 'done') + '">' +
+        '<span class="summary">' + (outcome.summary || '') + '</span>' +
+        (outcome.completedAt
+          ? '<span class="time" title="' + escapeHtml(outcome.completedAt) + '">' + formatRelativeTime(outcome.completedAt) + '</span>'
+          : '') +
+      '</div>'
+    ) : '';
+
+    const extensionsBlock = renderExtensions(f);
+
+    return [
+      '<div class="finding" data-id="', f.id, '">',
+        '<div class="finding-head">',
+          '<div class="finding-head-row">',
+            '<span class="finding-id">', f.id, '</span>',
+            '<span class="badge ', badgeClass(f.sev), '">', badgeText(f.sev), '</span>',
+            '<span class="finding-title">', escapeHtml(f.title), '</span>',
+            agentNotesBadge,
+            headStatusBadge,
+            '<span class="chev">▶</span>',
+          '</div>',
+          outcomePreview,
+        '</div>',
+        '<div class="finding-body">',
+          '<div class="field"><div class="field-label">位置</div><div class="field-content"><span class="location">', escapeHtml(f.loc || ''), '</span></div>', snippetBlock, '</div>',
+          (f.why ? '<div class="field"><div class="field-label">为什么</div><div class="field-content">' + f.why + '</div></div>' : ''),
+          (f.proposal ? '<div class="field"><div class="field-label">建议改成</div><div class="field-content">' + f.proposal + '</div></div>' : ''),
+          (cites ? '<div class="field"><div class="field-label">引用</div><div class="field-content">' + cites + '</div></div>' : ''),
+          extensionsBlock,
+          outcomePanel,
+          agentNotesBlock,
+          decisionPanel,
+        '</div>',
+      '</div>'
+    ].join('');
+  }).join('');
+
+  content.querySelectorAll('.finding-head').forEach((head) => {
+    head.addEventListener('click', () => head.parentElement.classList.toggle('open'));
+  });
+  content.querySelectorAll('.snippet-btn').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      btn.classList.toggle('open');
+      const wrap = btn.nextElementSibling;
+      if (wrap && wrap.classList.contains('snippets-wrap')) wrap.classList.toggle('open');
+    });
+  });
+  content.querySelectorAll('.diff-btn').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      btn.classList.toggle('open');
+      const wrap = btn.nextElementSibling;
+      if (wrap && wrap.classList.contains('diff-wrap')) wrap.classList.toggle('open');
+    });
+  });
+  content.querySelectorAll('.agent-notes-collapse-btn').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const contentDiv = btn.previousElementSibling;
+      if (contentDiv && contentDiv.classList.contains('agent-notes-content')) {
+        contentDiv.classList.toggle('collapsed');
+        btn.classList.toggle('open');
+      }
+    });
+  });
+  content.querySelectorAll('input[type=radio][data-fid]').forEach((r) => {
+    r.addEventListener('click', (e) => e.stopPropagation());
+    r.addEventListener('change', () => {
+      const id = r.dataset.fid;
+      setDecision(id, { status: r.value });
+      r.closest('.decision-row').querySelectorAll('.decision-opt').forEach((lbl) => {
+        lbl.classList.remove('sel-pending','sel-accept','sel-reject');
+        const input = lbl.querySelector('input');
+        if (input && input.checked) lbl.classList.add('sel-' + input.value);
+      });
+      const card = r.closest('.finding');
+      const head = card.querySelector('.finding-head');
+      const existing = head.querySelector('.status-badge');
+      if (existing) existing.remove();
+      const f = items.find((x) => x.id === id);
+      const fOutcome = f && f.outcome;
+      if (r.value !== 'pending' && !fOutcome) {
+        const b = document.createElement('span');
+        b.className = 'status-badge s-' + r.value;
+        b.textContent = statusLabel(r.value);
+        head.insertBefore(b, head.querySelector('.chev'));
+      } else if (fOutcome) {
+        // outcome badge wins; ensure it's still shown (don't clobber it)
+        const status = fOutcome.status || 'done';
+        const meta = OUTCOME_META[status] || { badge: status };
+        const b = document.createElement('span');
+        b.className = 'status-badge s-' + status;
+        b.textContent = meta.badge;
+        head.insertBefore(b, head.querySelector('.chev'));
+      }
+    });
+  });
+  content.querySelectorAll('.decision-notes').forEach((ta) => {
+    ta.addEventListener('click', (e) => e.stopPropagation());
+    ta.addEventListener('input', debounce(() => setDecision(ta.dataset.fid, { notes: ta.value }), 400));
+  });
+  visibleCount.textContent = visibleItems.length + ' 条';
+}
+
+// ===== Export / Import / Copy / Dump =====
+function buildExportPayload() {
+  const out = {
+    schema: 'decision-board-decisions-v1',
+    boardId: boardData.id || null,
+    boardTitle: boardData.title || null,
+    exportedAt: new Date().toISOString(),
+    decisions: {}
+  };
+  items.forEach((f) => {
+    const d = decisions[f.id];
+    const hasNotes = d && d.notes && d.notes.trim();
+    const hasAgentNotes = d && d.agentNotes && d.agentNotes.trim();
+    if (d && (d.status !== 'pending' || hasNotes || hasAgentNotes)) {
+      const entry = {
+        title: f.title,
+        status: d.status || 'pending',
+        notes: d.notes || ''
+      };
+      if (hasAgentNotes) entry.agentNotes = d.agentNotes;
+      out.decisions[f.id] = entry;
+    }
+  });
+  return out;
+}
+
+function buildPromptPayload() {
+  const meta = (boardData.__meta && boardData.__meta.paths) || {};
+  const payload = buildExportPayload();
+  const acceptCount = Object.values(payload.decisions).filter((d) => d.status === 'accept').length;
+  const boardDir = meta.board_dir || '<board-dir>';
+  const itemsPath = meta.items || (boardDir + '/items.json');
+  const htmlPath = meta.html || (boardDir + '/board.html');
+  const projectRoot = meta.projectRoot || '<project-root>';
+  const renderScript = meta.render_script || '<skill>/scripts/render.mjs';
+  const shq = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
+  const firstId = Object.keys(payload.decisions)[0] || (items[0] && items[0].id) || 'X-01';
+  const idPrefix = (firstId.match(/^([A-Za-z]+-)/) || [null, 'X-'])[1];
+  const idExample = idPrefix + 'XX';
+  const decisionsJson = JSON.stringify(payload, null, 2);
+  return [
+    '# decision-board 决定执行',
+    '',
+    '我刚在 decision-board 上完成「' + (boardData.title || 'untitled') + '」，请按以下三步实施（共 ' + Object.keys(payload.decisions).length + ' 条决定，accept ' + acceptCount + ' 条）。',
+    '',
+    '## Step 1：把决定落盘（机械执行，无需理解 JSON 内容）',
+    '',
+    '用 Bash 工具直接执行下面这段——`cat` heredoc 会把决定写到 board 目录的 `decisions.json`：',
+    '',
+    '```bash',
+    'mkdir -p ' + shq(boardDir) + ' && cat > ' + shq(boardDir + '/decisions.json') + " <<'EOF_DECISIONS'",
+    decisionsJson,
+    'EOF_DECISIONS',
+    '```',
+    '',
+    '这是本轮决定的权威记录；下次 rerun render 时 HTML 会从这个文件恢复。',
+    '',
+    '## Step 2：实施 accept 条目',
+    '',
+    '工件路径：',
+    '- board 目录: `' + boardDir + '`',
+    '- items.json: `' + itemsPath + '`',
+    '- board HTML: `' + htmlPath + '`',
+    '- project root: `' + projectRoot + '`',
+    '',
+    '对每条 `status === "accept"`：',
+    '1. 实施变更（参照条目的 `proposal` 字段；带 `dependsOn` 时先看依赖）',
+    '2. `git diff -- <file>` 保存到 `' + boardDir + '/diffs/<id>.diff`',
+    '3. 实施摘要写到 `' + boardDir + '/summaries.json`：',
+    '   - 成功：`"' + idExample + '": "已删除 N 行 / 已新增 ..."`',
+    '   - 受阻（accept 但因冲突 / 不可行）：`"' + idExample + '": {"status": "blocked", "summary": "..."}`',
+    '   - 部分：`"' + idExample + '": {"status": "partial", "summary": "..."}`',
+    '   - 失败：`"' + idExample + '": {"status": "failed", "summary": "..."}`',
+    '',
+    '**不要静默跳过受阻条目**——用 object 形式让浏览器显示 ⛔ 徽标。',
+    '',
+    '### Agent 反馈写到 `agentNotes` 字段（不要修改用户 `notes`）',
+    '',
+    '如果实施过程中有需要让用户看到的补充——plan 调整、Explore 发现的事实、阻塞原因、AskUserQuestion 收敛结果——把对应内容写到 `' + boardDir + '/decisions.json` 同 item 的 `agentNotes` 字段（与 `status` / `notes` 平级）。`agentNotes` 接受 sanitized HTML 子集：可用 `<p><ul><ol><li><code><pre><strong><em><a href>` 等富文本标签；`<script>` / `<svg>` / `<iframe>` / `<base>` / `on*=` / `javascript:` URL 等会被 sanitize 删除（写了浪费 token）。',
+    '',
+    '**严禁修改用户 `notes` 字段**——那是用户决定面板的输入区，agent 不得覆盖 / 追加 / 清空。Agent 回复一律走 `agentNotes`。HTML render 时 `agentNotes` 非空会自动在 item header 显示 💬 黄徽标，body 中显示 "Agent 回复" 块（长内容会自动折叠）；用户刷新即可看到。',
+    '',
+    '## Step 3：刷新 HTML',
+    '',
+    '```bash',
+    'node ' + shq(renderScript) + ' \\',
+    '  --items ' + shq(itemsPath) + ' \\',
+    '  --out ' + shq(htmlPath),
+    '```',
+    '',
+    'render 自动从 board 目录读 decisions / summaries / diffs/ 合成最新 HTML。完成后告诉用户刷新浏览器查看徽标（✅ / ⛔ / ⏸ / ❌）。',
+    '',
+    '`status === "pending"` 不实施，但在汇报里列出。',
+    ''
+  ].join('\n');
+}
+
+function copyText(text, toastMessage) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(
+      () => flashToast(toastMessage),
+      () => fallbackCopy(text)
+    );
+  } else { fallbackCopy(text); }
+}
+
+function refreshDumpIfOpen() {
+  const wJson = document.getElementById('dump-wrap');
+  if (wJson.classList.contains('show')) {
+    document.getElementById('dump-text').value = JSON.stringify(buildExportPayload(), null, 2);
+  }
+  const wPrompt = document.getElementById('dump-prompt-wrap');
+  if (wPrompt.classList.contains('show')) {
+    document.getElementById('dump-prompt-text').value = buildPromptPayload();
+  }
+}
+
+document.getElementById('btn-dump').addEventListener('click', () => {
+  const w = document.getElementById('dump-wrap');
+  const ta = document.getElementById('dump-text');
+  ta.value = JSON.stringify(buildExportPayload(), null, 2);
+  w.classList.toggle('show');
+  // 互斥：打开 JSON 就关闭 prompt
+  if (w.classList.contains('show')) {
+    document.getElementById('dump-prompt-wrap').classList.remove('show');
+    setTimeout(() => { ta.focus(); ta.select(); }, 50);
+  }
+});
+
+document.getElementById('btn-dump-prompt').addEventListener('click', () => {
+  const w = document.getElementById('dump-prompt-wrap');
+  const ta = document.getElementById('dump-prompt-text');
+  ta.value = buildPromptPayload();
+  w.classList.toggle('show');
+  // 互斥：打开 prompt 就关闭 JSON
+  if (w.classList.contains('show')) {
+    document.getElementById('dump-wrap').classList.remove('show');
+    setTimeout(() => { ta.focus(); ta.select(); }, 50);
+  }
+});
+
+document.getElementById('btn-copy-prompt').addEventListener('click', () => {
+  const prompt = buildPromptPayload();
+  const payload = buildExportPayload();
+  copyText(prompt, '已复制 prompt（含 ' + Object.keys(payload.decisions).length + ' 条 decisions）');
+  markCopied(); // 决定已带走，清 dirty
+});
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); flashToast('已复制（兼容模式）'); }
+  catch (e) { flashToast('复制失败，请用「展开 prompt」手工复制'); }
+  ta.remove();
+}
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  if (!confirm('重置到 decisions.json 磁盘版本？所有未保存的修改将丢失。')) return;
+  decisions = JSON.parse(JSON.stringify(diskDecisions));
+  dirty = false;
+  refreshStats();
+  refreshDumpIfOpen();
+  render();
+  flashToast('已重置到磁盘版本');
+});
+
+document.getElementById('expand-all').addEventListener('click', () => {
+  document.querySelectorAll('.finding').forEach((f) => f.classList.add('open'));
+});
+document.getElementById('collapse-all').addEventListener('click', () => {
+  document.querySelectorAll('.finding').forEach((f) => f.classList.remove('open'));
+});
+
+filterInput.addEventListener('input', render);
+
+renderHeader();
+renderStats();
+renderTabs();
+refreshStats();
+render();
+</script>
+</body>
+</html>
