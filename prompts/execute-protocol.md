@@ -29,6 +29,22 @@ clipboard 显式传某条路径（例如 `html=/custom/out.html`）时以 clipbo
 
 **不要静默跳过受阻条目**——用 object 形式让浏览器显示 ⛔ 徽标。
 
+### 参考 clipboard 顶部「变更（自上次保存）」决定实施粒度
+
+clipboard 在 `## Step 1` 之前如有「变更」摘要（仅在用户改过决定时出现），按以下规则**节省实施工作**：
+
+- `pending → accept`：**新 accept**，从头实施
+- `pending → reject`：用户拒绝，不实施
+- `accept → reject`：**撤回 accept**——之前可能已实施过，建议 revert 对应改动并在汇报里说明；至少
+  在 `agentNotes` 里告诉用户「上轮我已实施 X，现你改成 reject，需要我 revert 吗？」
+- `accept → accept` + `notes 修改`：实施未变（不必重做代码），但**新 notes 可能要求 agent 补充
+  `agentNotes`**——例如 notes 里有疑问、反馈或新约束
+- `仅 notes 修改`（status 未变）：与上条同
+- 未列在变更摘要里的 item：**与上次完全一致**，已完成的实施不要重做
+
+**变更摘要缺失或为空** = 用户没改任何决定（可能只是想让你重看一遍 board）——这种情况按
+原状态分布做即可（所有 accept 都从头实施，假设是首轮）。
+
 ### Agent 反馈 → `agentNotes` 字段（不要修改用户 `notes`）
 
 需要让用户看到的补充——plan 调整 / Explore 发现 / 阻塞上下文 / AskUserQuestion 收敛结果——

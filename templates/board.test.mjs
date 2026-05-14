@@ -226,6 +226,21 @@ test('buildPromptPayload emits 3 mandatory path declarations (board_dir / items 
     'clipboard must declare project_root=<path>');
 });
 
+test('buildPromptPayload emits "变更（自上次保存）" diff vs __diskDecisions baseline', () => {
+  // 中间方案: Step 1 heredoc 仍是全量 atomic overwrite (decisionsJson 不动),
+  // 但 clipboard 加 informational diff —— 帮 agent 决定 Step 2 实施粒度,
+  // 帮人审一眼看到自己改了什么。
+  assert.match(TEMPLATE, /变更（自上次保存）/, 'clipboard must include 变更 section header');
+  assert.match(TEMPLATE, /boardData\.__diskDecisions/,
+    'must compare current decisions against __diskDecisions baseline');
+  assert.match(TEMPLATE, /statusChanged/, 'must detect status transitions');
+  assert.match(TEMPLATE, /notesChanged/, 'must detect notes edits');
+  assert.match(TEMPLATE, /changeLines/, 'must collect change lines');
+  // 条件渲染: 无变更时不输出 section header (避免视觉噪音)
+  assert.match(TEMPLATE, /changeLines\.length\s*\?/,
+    'must conditionally emit 变更 section only when there are changes');
+});
+
 test('buildPromptPayload conditionally emits html= line when --out is non-default', () => {
   // 当 htmlPath ≠ <board_dir>/board.html 时，clipboard 加 html=<path>
   // 覆盖协议文件的默认推导规则（html = board_dir/board.html）。

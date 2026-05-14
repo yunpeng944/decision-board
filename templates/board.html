@@ -1007,12 +1007,42 @@ function buildPromptPayload() {
   // （协议文件默认按 <board_dir>/board.html 推导）
   const defaultHtml = boardDir + '/board.html';
   const htmlOverride = (htmlPath && htmlPath !== defaultHtml) ? ('\nhtml=' + htmlPath) : '';
+
+  // 变更摘要（informational; Step 1 heredoc 仍是全量覆盖）。
+  // 对照 __diskDecisions 基线找出 status / notes 转移; 帮 agent 决定 Step 2
+  // 实施粒度（新 accept 从头做 / 撤回 accept 需 revert / 仅 notes 改不必重做实施）,
+  // 帮人审一眼看到自己改了哪几条。
+  const baseline = boardData.__diskDecisions || {};
+  const changeLines = [];
+  for (const id of decKeys) {
+    const cur = payload.decisions[id] || {};
+    const base = baseline[id] || {};
+    const curStatus = cur.status || 'pending';
+    const baseStatus = base.status || 'pending';
+    const curNotes = (cur.notes || '').trim();
+    const baseNotes = (base.notes || '').trim();
+    const statusChanged = curStatus !== baseStatus;
+    const notesChanged = curNotes !== baseNotes;
+    if (!statusChanged && !notesChanged) continue;
+    let line = '- ' + id + '  ';
+    if (statusChanged) {
+      line += baseStatus + ' → ' + curStatus;
+      if (notesChanged) line += '（notes 修改）';
+    } else {
+      line += 'notes 修改';
+    }
+    changeLines.push(line);
+  }
+  const changeBlock = changeLines.length
+    ? '\n\n变更（自上次保存）：\n' + changeLines.join('\n')
+    : '';
+
   return [
     '@' + protocolFile,
     '',
     '# decision-board 决定执行',
     '',
-    '共 ' + decKeys.length + ' 条决定（accept ' + acceptCount + ' 条）。按 @ 协议 Step 2 / Step 3 实施。',
+    '共 ' + decKeys.length + ' 条决定（accept ' + acceptCount + ' 条）。按 @ 协议 Step 2 / Step 3 实施。' + changeBlock,
     '',
     'board_dir=' + boardDir,
     'items=' + itemsPath,
